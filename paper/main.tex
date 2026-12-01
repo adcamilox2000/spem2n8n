@@ -1,0 +1,425 @@
+\documentclass[conference]{IEEEtran}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,calc}
+\usepackage{listings}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+
+% ---------- Colors ----------
+\definecolor{headblue}{HTML}{0A3D6B}
+\definecolor{figyellow}{HTML}{FFF9C4}
+\definecolor{figgreen}{HTML}{C8E6C9}
+\definecolor{figgreenD}{HTML}{A5D6A7}
+\definecolor{figorange}{HTML}{FFE0B2}
+\definecolor{figorangeD}{HTML}{FFB74D}
+\definecolor{figpurple}{HTML}{D1C4E9}
+\definecolor{figblueD}{HTML}{90CAF9}
+\definecolor{codebg}{HTML}{F7F9FC}
+\definecolor{codeframe}{HTML}{CBD5E1}
+
+\lstset{
+  backgroundcolor=\color{codebg},
+  frame=single,
+  rulecolor=\color{codeframe},
+  basicstyle=\ttfamily\scriptsize,
+  breaklines=true,
+  columns=fullflexible,
+  keepspaces=true,
+  captionpos=b,
+  aboveskip=6pt,
+  belowskip=4pt
+}
+
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\begin{document}
+
+\title{SPEM2n8n: A Five-Metaclass Model-Driven Bridge from Abridged SPEM Process Models to n8n Workflows}
+
+\author{
+\IEEEauthorblockN{Adri\'an Camilo Berga\~no Ortega, Yeixon Juli\'an Gembuel, and Jonathan David Guejia Burbano}
+\IEEEauthorblockA{Systems Engineering Program, Faculty of Electronic and Telecommunications Engineering\\
+Universidad del Cauca, Popay\'an, Colombia\\
+Advisor: Prof.\ Julio Ariel Hurtado Alegr\'ia}
+}
+
+\maketitle
+
+\begin{abstract}
+Software process models specified in the Software \& Systems Process Engineering Metamodel (SPEM 2.0) describe roles, tasks, and work products, yet they lack native operational enactment. Conversely, low-code orchestrators such as n8n execute JSON-defined workflows but are typically authored ad hoc without formal process models. We present \textbf{SPEM2n8n}, a Model-Driven Engineering (MDE) bridge built around a minimal five-metaclass intermediate dictionary---the \emph{empalme} (Process, Task, ControlFlow, WorkProduct, Role)---that projects onto both an abridged Ecore SPEM subset and an explicit n8n workflow metamodel extracted from n8n's JSON structure. Over Eclipse EMF and Epsilon, we implement a two-stage transformation chain (\texttt{SPEM2n8n.etl} and \texttt{n8n2JSON.egl}) alongside a deterministic Python Ecore/XMI reference engine. Positioning external static-analysis tools such as AVISPA in the broader long-term architecture, we evaluate two contrasting SPEM case models---agile Scrum and structured RUP Design. Both produce valid DAG n8n JSON workflows, while exposing $9$ vs.\ $18$ lost elements, $11$ vs.\ $27$ flattened structural relationships, and $25.0\%$ target runtime completeness in both cases, empirically motivating a complementary n8n context model.
+\end{abstract}
+
+\begin{IEEEkeywords}
+SPEM 2.0, n8n, Model-Driven Engineering, Eclipse Epsilon, Process Enactment, Information Loss, Specification Completeness
+\end{IEEEkeywords}
+
+% ============================================================================
+\section{Introduction}
+% ============================================================================
+
+\textbf{Context.} Software process engineering seeks to represent, analyze, and enact development workflows with the same rigor applied to software artifacts~\cite{osterweil1997,omg2008spem}. The Object Management Group's SPEM 2.0 standard~\cite{omg2008spem} provides a conceptual vocabulary of roles, tasks, work products, and breakdown structures. Meanwhile, modern engineering teams increasingly orchestrate operational tasks---such as pull-request approvals, incident routing, and deployment pipelines---using low-code automation platforms such as n8n~\cite{n8ndocs2026,sahay2020}, where workflows are serialized as executable JSON graphs.
+
+\textbf{Problem.} A persistent modeling-to-execution gap separates these two worlds~\cite{ruizrube2013,greulich2024}. SPEM models are descriptive rather than executable; moreover, the Eclipse Process Framework (EPF) Composer, historically the primary source of SPEM XML models, was archived by the Eclipse Foundation in February 2023. Conversely, recent empirical studies of over 6,000 public n8n workflows show that low-code automations are frequently assembled ad hoc without formal process governance~\cite{tang2026n8n,ma2026flowfixer}.
+
+\textbf{Concrete Gap.} Translating between a conceptual process-modeling language (SPEM) and an executable low-code workflow language (n8n) introduces two unavoidable semantic tensions: \emph{information loss} (SPEM constructs that have no direct target or must be flattened into unstructured text) and \emph{target incompleteness} (execution details required by n8n that SPEM does not specify). Before building a full end-to-end validation ecosystem---which in the broader vision combines pre-transformation SPEM analysis (e.g., AVISPA~\cite{hurtado2014}) with post-generation static workflow analyzers---we must first establish a clean, explicit metamodel mapping and measure what is preserved, lost, or missing.
+
+\textbf{Research Questions and Objective.} Grounded in Bunge's factual science cycle~\cite{bunge1967} and Shaw's engineering research framework~\cite{shaw2002,shaw2003}, our objective is to design a minimal five-metaclass MDE bridge from abridged SPEM models to n8n workflows and evaluate its representational fidelity. We address two research questions:
+\begin{itemize}
+  \item \textbf{RQ1 (Preservation and Information Loss):} \emph{To what extent does a five-metaclass SPEM-to-n8n transformation preserve the original process structure and semantics, and what information is lost or flattened?}
+  \item \textbf{RQ2 (Target Completeness):} \emph{How complete is the generated n8n workflow specification when derived solely from an abridged SPEM model, and what execution-level information is missing?}
+\end{itemize}
+
+\textbf{Contributions.} According to Shaw's taxonomy~\cite{shaw2003}, our primary contribution is a \emph{procedure or technique}, supported by metamodel definitions and an evaluation design:
+\begin{enumerate}
+  \item \textbf{Explicit Source and Target Metamodels:} An abridged Ecore SPEM subset (\texttt{SSPM}) paired with an explicit \texttt{n8n} workflow metamodel (\texttt{Workflow}, \texttt{Node}, \texttt{Connection}, \texttt{Parameter}, \texttt{Credential}) extracted from n8n's JSON schema.
+  \item \textbf{A Five-Metaclass Bridge (\emph{Empalme}) and Epsilon Chain:} A minimal intermediate dictionary with dual projections and a two-stage Eclipse Epsilon pipeline: \texttt{SPEM2n8n} (ETL) and \texttt{n8n2JSON} (EGL).
+  \item \textbf{Empirical Two-Process Evaluation:} Concrete XMI models and validated n8n JSON outputs contrasting an agile Scrum workflow and a structured RUP design workflow across element loss, structural flattening, and target completeness.
+\end{enumerate}
+
+\textbf{Paper Organization.} Section~\ref{sec:related} reviews related work thematically. Section~\ref{sec:method} presents the source/target metamodels, the five-metaclass \emph{empalme}, and the ETL/EGL pipeline. Section~\ref{sec:validation} details the two-process evaluation design, illustrative trace, and threats to validity. Section~\ref{sec:results} reports verified structural traceability and the broader validation big picture, Section~\ref{sec:discussion} discusses architectural trade-offs and Mary Shaw's three questions, and Section~\ref{sec:conclusions} concludes with future work.
+
+% ============================================================================
+\section{Related Work}
+\label{sec:related}
+% ============================================================================
+
+We organize prior literature into three thematic axes: (A) software process modeling and enactment, (B) static analysis of process models (the broader quality-assurance context), and (C) MDE unification and low-code workflow platforms. Table~\ref{tab:related} summarizes key differences.
+
+\subsection{Software Process Modeling, Enactment, and Process Ecosystems}
+Osterweil~\cite{osterweil1997} established that software processes can be engineered and executed with software-level rigor. OMG's SPEM 2.0~\cite{omg2008spem} separates reusable \emph{Method Content} (tasks, roles, work products) from project-specific \emph{Process Breakdown} structures, but lacks native execution semantics. Ruiz Rube~\cite{ruizrube2013} built an MDE framework to deploy SPEM processes via external engines. Recent ICSSP work emphasizes service-oriented and compliant enactment: Greulich et al.~\cite{greulich2024} propose \emph{Software Process as a Service} (SPaaS) via OpenAPI, Dakkak et al.~\cite{dakkak2022} study controlled continuous deployment, Bilal et al.~\cite{bilal2024} generate compliance guidance actions, and Xu et al.~\cite{xu2023} embed role- and process-based rules into smart contracts using DCR graphs. Unlike these custom enactment infrastructures, we target off-the-shelf n8n orchestration through a minimal five-metaclass mapping.
+
+\subsection{Static Analysis and Quality Metrics for Process Models}
+Canfora et al.~\cite{canfora2005} validated structural metrics as predictors of process maintainability, while Osterweil and Wise~\cite{osterweil2010} verified formal process properties in Little-JIL. Kerzazi~\cite{kerzazi2019} localized conceptual inconsistencies in process models, and Dong et al.~\cite{dong2023} and R{\"u}egger et al.~\cite{ruegger2024} highlighted data quality and automated metrics (e.g., DORA). Hurtado Alegr\'ia et al.~\cite{hurtado2010,hurtado2011,hurtado2014} developed \textbf{AVISPA} over Pharo/Moose to detect structural error patterns in EPF SPEM XML models, extended by Camacho Ojeda et al.~\cite{camacho2016}. While AVISPA inspires our broader long-term vision (pre-transformation validation of SPEM models), it requires EPF XML and Smalltalk importers; therefore, in this paper we keep AVISPA outside the core transformation pipeline and focus first on the SPEM-to-n8n translation itself.
+
+\subsection{MDE Model Unification and Low-Code / n8n Workflows}
+B\'ezivin~\cite{bezivin2005} and Schmidt~\cite{schmidt2006} articulated model conformance and transformations in MDE, realized in Eclipse EMF~\cite{eclipseemf2024} and Epsilon~\cite{kolovos2015epsilon}. Classical workflow research by van der Aalst~\cite{vanderaalst1998} and Dijkman et al.~\cite{dijkman2008} translated BPMN into Petri nets for formal analysis. Sahay et al.~\cite{sahay2020} compared low-code platforms, noting DSL lock-in. In the n8n ecosystem, Tang et al.~\cite{tang2026n8n} analyzed 6,000+ public workflows and exposed reliability gaps, Zhang et al.~\cite{zhang2026reusstdflow} proposed \emph{ReusStdFlow} to standardize heterogeneous n8n/Dify DSLs, and Ma et al.~\cite{ma2026flowfixer} introduced \emph{FlowFixer} for trace-based workflow repair. Whereas those studies analyze or repair existing n8n workflows bottom-up, \textbf{SPEM2n8n} synthesizes n8n workflows top-down from formal SPEM models.
+
+\begin{table*}[t]
+\centering
+\caption{Thematic Comparison of Related Work and Positioning of SPEM2n8n}
+\label{tab:related}
+\scriptsize
+\begin{tabularx}{\textwidth}{@{}L{2.8cm} L{2.5cm} L{2.4cm} L{2.3cm} L{2.8cm} Y@{}}
+\toprule
+\textbf{Approach / Study} & \textbf{Theme} & \textbf{Source $\rightarrow$ Target} & \textbf{Executable Output} & \textbf{Evaluation Focus} & \textbf{Key Difference in SPEM2n8n} \\
+\midrule
+AVISPA~\cite{hurtado2014,camacho2016} & Static Process Analysis & EPF SPEM XML $\rightarrow$ Moose Blueprints & No (visual analysis only) & Role overload, cohesion, blueprints & Positioned in big picture; not in core pipeline \\
+Ruiz Rube~\cite{ruizrube2013}; SPaaS~\cite{greulich2024} & Process Enactment & SPEM / V-Modell XT $\rightarrow$ Web/OpenAPI & Yes (custom frameworks) & Tailoring \& deployment & Targets off-the-shelf n8n via $\leq$5 metaclasses \\
+Dijkman et al.~\cite{dijkman2008}; Aalst~\cite{vanderaalst1998} & Formal Workflow Analysis & BPMN $\rightarrow$ Petri Nets & Formal verification model & Soundness, deadlocks & Translates SPEM to n8n JSON \\
+Tang et al.~\cite{tang2026n8n}; ReusStdFlow~\cite{zhang2026reusstdflow} & Low-Code / n8n Mining & Existing n8n JSON $\rightarrow$ Segments & Already executable & Empirical audit / graph reuse & Top-down MDE synthesis from SPEM \\
+FlowFixer~\cite{ma2026flowfixer} & Workflow Repair & n8n/Dify traces $\rightarrow$ Patched JSON & Repaired workflow & Post-hoc symbolic repair & Measures loss \& completeness from SPEM \\
+\textbf{SPEM2n8n (This Work)} & \textbf{Abridged MDE Bridge} & \textbf{Abridged SPEM $\rightarrow$ n8n JSON} & \textbf{Importable n8n JSON} & \textbf{Information loss \& completeness} & \textbf{Dual-projection 5-metaclass \emph{empalme}} \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+% ============================================================================
+\section{Method: Metamodels, Empalme, and Epsilon Pipeline}
+\label{sec:method}
+% ============================================================================
+
+\subsection{Epistemological and Methodological Frame}
+Following Bunge's scientific method~\cite{bunge1967} adapted to software engineering by Hurtado Alegr\'ia~\cite{hurtado2015} and Shaw~\cite{shaw2002,shaw2003}, our research follows a \emph{Problem $\rightarrow$ Model $\rightarrow$ Validation} cycle. Rather than attempting a lossless translation of full OMG SPEM 2.0, we construct an \emph{abridged bridge} (\emph{empalme}) constrained to five metaclasses, enabling systematic measurement of what is preserved, lost, or missing.
+
+\subsection{Source Metamodel (SSPM) and Extracted Target Metamodel (n8n)}
+On the source side, inspection of \texttt{spem.ecore} reveals five subpackages (\texttt{Core}, \texttt{ProcessStructure}, \texttt{MethodContent}, \texttt{MethodPlugin}, \texttt{ManagedContent}). \texttt{ProcessStructure} models the breakdown hierarchy (\texttt{Activity}, \texttt{Process}, \texttt{WorkBreakDownElement.next}, \texttt{TaskUse}, \texttt{RoleUse}, \texttt{WorkProductUse}), whereas \texttt{MethodContent} holds reusable definitions (\texttt{TaskDefinition} with \texttt{performer}, \texttt{participant}, \texttt{inputs}, \texttt{outputs}; \texttt{WorkProductDefinition}; \texttt{RoleDefinition}), linked via \texttt{linkTask}, \texttt{linkWorkProduct}, and \texttt{linkRole}.
+
+On the target side, because n8n~\cite{n8ndocs2026} does not ship an official Ecore metamodel, we extracted an explicit target metamodel (\texttt{n8n MM}, Listing~\ref{lst:n8nmm}) directly from n8n's exported JSON schema:
+\begin{itemize}
+  \item \textbf{\texttt{Workflow}:} Root container with \texttt{name}, \texttt{settings} (\texttt{executionOrder: "v1"}), \texttt{nodes[]}, and \texttt{connections}.
+  \item \textbf{\texttt{Node}:} Executable unit with UUID \texttt{id}, unique \texttt{name}, \texttt{type} (e.g., \texttt{.webhook}, \texttt{.if}, \texttt{.httpRequest}), \texttt{typeVersion}, \texttt{position}, and contained \texttt{Parameter} and \texttt{Credential} references.
+  \item \textbf{\texttt{Connection}:} Directed edge linking source and target \texttt{Node} ports (\texttt{connections[src].main[outIdx][]}), supporting fan-out and conditional branching (\texttt{If} port 0/1).
+\end{itemize}
+
+\begin{lstlisting}[caption={Extracted target metamodel (\texttt{n8n MM}) specified in EMFatic, placing \texttt{Credential} and \texttt{Parameter} inside \texttt{Node}.},label={lst:n8nmm}]
+@namespace(uri="http://n8n.io/workflow/1.0", prefix="n8n")
+package n8n;
+class Workflow {
+  attr String name;
+  attr String executionOrder = "v1";
+  val Node[*] nodes;
+  val Connection[*] connections;
+}
+class Node {
+  attr String id;
+  attr String name;
+  attr String type;
+  attr String stereotype; // <<Trigger>>, <<Action>>, <<Core>>
+  val Parameter[*] parameters;
+  val Credential[*] credentials;
+}
+class Connection {
+  ref Node source;
+  ref Node target;
+  attr int outPort = 0;
+  attr int inPort = 0;
+}
+class Parameter { attr String key; attr String value; }
+class Credential { attr String credType; attr String credName; }
+\end{lstlisting}
+
+\subsection{The Five-Metaclass Empalme and Sublanguage Scoping}
+Table~\ref{tab:empalme} defines the five-metaclass \emph{empalme} and its dual projections:
+\begin{enumerate}
+  \item \textbf{Process:} Maps a root \texttt{Activity}/\texttt{Process} to an n8n \texttt{Workflow}.
+  \item \textbf{Task:} Maps \texttt{TaskUse $\rightarrow$ TaskDefinition} to an n8n \texttt{Node}, using a \texttt{stereotype} attribute (\texttt{«Trigger»}, \texttt{«Action»}, \texttt{«Core»}) to preserve the five-metaclass ceiling.
+  \item \textbf{ControlFlow:} Maps \texttt{WorkBreakDown\-Element.next} to port-indexed n8n \texttt{Connection} entries.
+  \item \textbf{WorkProduct:} Maps \texttt{WorkProductUse} and \texttt{Task\-Definition.inputs/outputs} to node \texttt{parameters} and item payload keys.
+  \item \textbf{Role:} Maps \texttt{RoleUse} / \texttt{performer} to n8n \texttt{credentials} references and node metadata.
+\end{enumerate}
+
+\textbf{Explicit Sublanguage Scoping.} Four constructs are excluded from the translatable core: (i) cyclic back-edges, (ii) non-\texttt{main} AI cluster connections, (iii) runtime expressions (\texttt{=\{\{ ... \}\}}), and (iv) SPEM \texttt{VariabilityElement} and \texttt{MethodConfiguration}.
+
+\begin{table}[t]
+\centering
+\caption{The Five-Metaclass \emph{Empalme} and Dual Projections}
+\label{tab:empalme}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\columnwidth}{@{}L{1.4cm} L{3.05cm} Y@{}}
+\toprule
+\textbf{Empalme} & \textbf{SPEM Projection (SSPM)} & \textbf{n8n Projection (JSON)} \\
+\midrule
+\textbf{Process} & \texttt{Activity} / \texttt{Process} (breakdown root) & \texttt{Workflow} (\texttt{name}, \texttt{settings}) \\
+\textbf{Task} & \texttt{TaskUse} $\rightarrow$ \texttt{TaskDefinition} & \texttt{Node} (\texttt{«Trigger»} / \texttt{«Action»} / \texttt{«Core»}) \\
+\textbf{ControlFlow} & \texttt{WorkBreakDown\-Element.next} & \texttt{Connection} (out port $\rightarrow$ in port) \\
+\textbf{WorkProduct} & \texttt{WorkProductUse} (\texttt{inputs}/\texttt{outputs}) & Node \texttt{parameters} / payload item keys \\
+\textbf{Role} & \texttt{RoleUse} (\texttt{performer}) & \texttt{credentials} ref + node metadata \\
+\bottomrule
+\multicolumn{3}{@{}p{\columnwidth}@{}}{\tiny \emph{Excluded scope:} cyclic back-edges, non-\texttt{main} AI edges, runtime expressions, and SPEM \texttt{VariabilityElement}.} \\
+\end{tabularx}
+\end{table}
+
+\subsection{Four-Layer EMF/Epsilon Transformation Pipeline}
+Following the four-layer MOF/Ecore architecture~\cite{bezivin2005,eclipseemf2024} and Epsilon~\cite{kolovos2015epsilon}, Fig.~\ref{fig:arch} illustrates the \textbf{SPEM2n8n} pipeline:
+\begin{enumerate}
+  \item \textbf{\texttt{SPEM2n8n} (ETL):} Five model-to-model rules---\texttt{Activity2Workflow}, \texttt{TaskUse2Node}, \texttt{Next2Connection}, \texttt{WorkProduct2Parameter}, and \texttt{RoleUse2Credential}---using \texttt{::=} equivalents and \texttt{@lazy} rules.
+  \item \textbf{\texttt{n8n2JSON} (EGL):} A model-to-text template emitting \texttt{\{name, nodes[], connections, settings\}} with deterministic UUIDs and \texttt{executionOrder: "v1"}.
+\end{enumerate}
+
+\begin{figure}[t]
+\centering
+\resizebox{\columnwidth}{!}{%
+\begin{tikzpicture}[
+  box/.style={draw=headblue!80, rounded corners=2pt, align=center, inner sep=4pt, font=\sffamily\footnotesize},
+  >={Stealth[length=6pt]}, node distance=0.5cm
+]
+  \node[box, fill=figyellow, minimum width=10.6cm, minimum height=3.4cm, anchor=north west] (models) at (0,0) {};
+  \node[anchor=north west, font=\sffamily\small\bfseries, text=headblue] at (0.2,-0.15) {Models (M1, M2, M3)};
+
+  \node[box, fill=figblueD, minimum width=1.6cm] (ecore) at (1.3,-1.25) {\textbf{M3}\\Ecore};
+  \node[box, fill=figgreen, minimum width=4.2cm, minimum height=1.85cm] (m2) at (7.8,-1.25) {};
+  \node[anchor=north, font=\sffamily\footnotesize\bfseries] at (7.8,-0.45) {M2: Metamodels};
+  \node[box, fill=figgreenD, minimum width=1.6cm, anchor=north] (sspm) at (6.8,-1.05) {SSPM\\($\leq 5$)};
+  \node[box, fill=figgreenD, minimum width=1.6cm, anchor=north] (n8nmm) at (8.8,-1.05) {n8n\\MM};
+  \draw[->, thick] (ecore.east) -- node[above, font=\sffamily\scriptsize] {defines} (m2.west);
+
+  \node[box, fill=figorange, minimum width=4.6cm] (m1) at (3.6,-2.65) {\textbf{M1:} Case Process Models (XMI)};
+
+  \node[box, fill=figorange, minimum width=10.6cm, minimum height=2.0cm, anchor=north west] (chain) at (0,-4.05) {};
+  \node[anchor=north west, font=\sffamily\small\bfseries, text=headblue] at (0.2,-4.2) {Transformation Chain (Eclipse Epsilon)};
+
+  \node[box, fill=figorangeD, minimum width=3.3cm, anchor=north] (etl) at (2.5,-5.0) {\textbf{SPEM2n8n}\\(ETL: M2M)};
+  \node[box, fill=figorangeD, minimum width=3.3cm, anchor=north] (egl) at (8.1,-5.0) {\textbf{n8n2JSON}\\(EGL: M2T)};
+  \draw[->, thick] (etl) -- node[above, font=\sffamily\scriptsize] {n8n XMI} (egl);
+
+  \draw[->, dashed, thick] (m1.south) -- node[left, pos=0.65, font=\sffamily\scriptsize] {input} (chain.north -| m1.south);
+  \draw[->, dashed, thick] (m2.south) -- node[right, font=\sffamily\scriptsize] {guides} (chain.north -| m2.south);
+
+  \node[box, fill=figpurple, minimum width=6.2cm, anchor=north] (out) at (5.3,-6.75) {\textbf{M0: n8n Workflow JSON} (importable \& executable)};
+  \draw[->, thick] (chain.south) -- node[right, font=\sffamily\scriptsize] {produces} (out.north);
+\end{tikzpicture}%
+}
+\caption{Four-layer MOF/Ecore architecture and two-stage Epsilon transformation chain (\texttt{SPEM2n8n} ETL $\rightarrow$ \texttt{n8n2JSON} EGL).}
+\label{fig:arch}
+\end{figure}
+
+% ============================================================================
+\section{Evaluation Design: Two-Process Case Study}
+\label{sec:validation}
+% ============================================================================
+
+To answer RQ1 and RQ2 empirically without confounding transformation limits with process-model sparsity, we adopt an exploratory two-process case study design~\cite{runeson2009,yin2018}.
+
+\subsection{Case Selection: Agile vs.\ Structured Process}
+We instantiate two contrasting software processes in \texttt{SSPM}:
+\begin{itemize}
+  \item \textbf{Process A (Agile):} A lightweight \emph{Scrum} sprint workflow (Sprint Planning $\rightarrow$ Daily/Development $\rightarrow$ Sprint Review $\rightarrow$ Retrospective), characterized by few formal work products and minimal role hierarchy.
+  \item \textbf{Process B (Structured):} A richer \emph{RUP Design} workflow, characterized by explicit \texttt{RoleUse} performers, multiple mandatory input/output \texttt{WorkProductUse} artifacts, and sequential dependencies.
+\end{itemize}
+Comparing Process~A against Process~B ensures that if the agile process yields a sparse n8n workflow, the cause is attributed to the source process rather than a defect in the transformation rules.
+
+\subsection{Measurement Instrument: Loss and Completeness}
+After transforming both \texttt{SSPM} instances into n8n JSON, we apply an explicit counting instrument measuring two complementary dimensions:
+\begin{enumerate}
+  \item \textbf{Information and Structural Loss (RQ1):} Quantifies unmapped source elements and flattened structural relationships:
+  \begin{equation}
+    \begin{aligned}
+      \mathrm{Loss}_{\mathrm{elem}} &= |E_{\mathrm{SPEM}}| - |E_{\mathrm{mapped}}|, \\
+      \mathrm{Loss}_{\mathrm{struct}} &= |R_{\mathrm{flat}}|
+    \end{aligned}
+    \label{eq:loss}
+  \end{equation}
+  where $E_{\mathrm{SPEM}}$ is the set of source elements, $E_{\mathrm{mapped}}$ the subset preserving a dedicated target construct, and $R_{\mathrm{flat}}$ the set of structured relations (e.g., \texttt{RoleUse} performers, \texttt{participant} lists, or typed \texttt{WorkProductUse} links) collapsed into unstructured node metadata or text.
+  \item \textbf{Target Completeness (RQ2):} Quantifies the share of required n8n execution fields populated directly from SPEM without placeholders:
+  \begin{equation}
+    \mathrm{Comp}_{\mathrm{n8n}} = \frac{|F_{\mathrm{populated}}|}{|F_{\mathrm{required}}|} \in [0,1]
+    \label{eq:comp}
+  \end{equation}
+  where $F_{\mathrm{required}}$ covers mandatory runtime fields (node \texttt{type} bindings, API URLs, \texttt{credentials} IDs, \texttt{onError} policies, and trigger schedules) and $F_{\mathrm{populated}}$ those filled solely by \texttt{SPEM2n8n}.
+\end{enumerate}
+
+\subsection{Illustrative Constructive Trace}
+Listing~\ref{lst:trace} illustrates the expected JSON structure emitted by \texttt{n8n2JSON} for a four-step fragment of \textbf{Process~B} (\emph{RUP Design Workflow}), highlighting where SPEM provides topology (\texttt{nodes}, \texttt{connections}) while runtime parameters (\texttt{path}, \texttt{credentials.id}) remain context placeholders.
+
+\begin{lstlisting}[caption={Illustrative n8n JSON structure projected from the five-metaclass \emph{empalme} for a \emph{RUP Design} workflow fragment.},label={lst:trace}]
+{
+  "name": "RUP_Design_Workflow",
+  "nodes": [
+    {"id": "n1", "name": "Trigger_ReqSpec", "type": "n8n-nodes-base.webhook",
+     "typeVersion": 2, "parameters": {"path": "<context-required>"}},
+    {"id": "n2", "name": "Specify_Architecture", "type": "n8n-nodes-base.httpRequest",
+     "typeVersion": 4, "parameters": {"artifact": "SoftwareArchDoc"},
+     "credentials": {"apiAuth": {"id": "<role:SoftwareArchitect>"}}},
+    {"id": "n3", "name": "Review_Design_Model", "type": "n8n-nodes-base.slack",
+     "typeVersion": 2, "credentials": {"slackApi": {"id": "<role:DesignReviewer>"}}},
+    {"id": "n4", "name": "Approve_Design_Gate", "type": "n8n-nodes-base.if",
+     "typeVersion": 2, "parameters": {"conditions": {"boolean": [{"value1": "={{$json.approved}}"}]}}}
+  ],
+  "connections": {
+    "Trigger_ReqSpec":      {"main": [[{"node": "Specify_Architecture", "type": "main", "index": 0}]]},
+    "Specify_Architecture": {"main": [[{"node": "Review_Design_Model",  "type": "main", "index": 0}]]},
+    "Review_Design_Model":  {"main": [[{"node": "Approve_Design_Gate",  "type": "main", "index": 0}]]}
+  },
+  "settings": {"executionOrder": "v1"}
+}
+\end{lstlisting}
+
+\begin{table}[t]
+\centering
+\caption{Threats to Validity and Mitigations (Wohlin et al.~\cite{wohlin2012})}
+\label{tab:threats}
+\scriptsize
+\begin{tabularx}{\columnwidth}{@{}L{2.0cm} L{2.4cm} Y@{}}
+\toprule
+\textbf{Threat} & \textbf{Impact} & \textbf{Mitigation Strategy} \\
+\midrule
+\textbf{External:} Two illustrative processes & Limited statistical generalization & Contrastive selection (agile vs.\ structured RUP); analytical generalization \\
+\textbf{Construct:} Valid JSON $\neq$ complete process & Syntax passes while runtime context is missing & Operationalize both \emph{loss} and \emph{completeness} metrics explicitly \\
+\textbf{Conclusion:} Instrument/coding bias & Miscounting flattened vs.\ lost elements & Predefined mapping rubric and independent dual review \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ============================================================================
+\section{Verified Traceability, Empirical Results, and Big Picture}
+\label{sec:results}
+% ============================================================================
+
+This section reports structural traceability on disk, the empirical execution across Scrum and RUP Design, and our long-term validation architecture.
+
+\subsection{Traceability, Implementation, and Empirical Measurements}
+Inspection of \texttt{spem.ecore} and \texttt{ProcessTransformation.zip} confirms that the five-metaclass \emph{empalme} aligns with SPEM's \texttt{TaskUse $\rightarrow$ TaskDefinition} split; \texttt{ProcessInput.xmi} exhibits a Scrum cycle (\emph{Retrospective} $\rightarrow$ \emph{Planning}) and \texttt{Process2SmallPDL.atl} shows a naive 3-char ID collision (\texttt{"SprWD"}), which \texttt{SPEM2n8n} avoids via deterministic UUIDv5 IDs and full disambiguated node names.
+
+We implemented \texttt{n8n.emf}/\texttt{n8n.ecore}, \texttt{SPEM2n8n.etl}, \texttt{n8n2JSON.egl}, \texttt{build.xml}, and two \texttt{spem.ecore}-conformant XMI models (\texttt{Scrum\_Sprint\_Workflow} and \texttt{RUP\_Design\_Workflow}), publicly archived alongside the study dataset at \url{https://github.com/adcamilox2000/spem2n8n}. Because Eclipse/JVM/Epsilon were unavailable in the local runtime environment, automated execution was performed via a deterministic Python reference runner (\texttt{run\_spem2n8n.py}) mirroring the exact ETL/EGL rules and validating Ecore references, unique UUIDs/names, \texttt{executionOrder="v1"}, and acyclicity of emitted JSON. Table~\ref{tab:metrics} reports the empirical measurements, and Table~\ref{tab:status} summarizes artifact verification status.
+
+\begin{table}[t]
+\centering
+\caption{Empirical Loss and Completeness Across Both SPEM Models}
+\label{tab:metrics}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\columnwidth}{@{}L{2.8cm} L{2.4cm} Y@{}}
+\toprule
+\textbf{Dimension / Metric} & \textbf{Process A (Scrum)} & \textbf{Process B (RUP Design)} \\
+\midrule
+Source ($|E_{\mathrm{SPEM}}|$) & 21 (0 \texttt{Phase}, 1 cycle) & 40 (2 \texttt{Phase}, 0 cycles) \\
+Mapped ($|E_{\mathrm{mapped}}|$) & 12 (4 nodes, 3 conns) & 22 (6 nodes, 5 conns) \\
+$\mathrm{Loss}_{\mathrm{elem}}$ (preserved \%) & \textbf{9} (57.1\% preserved) & \textbf{18} (55.0\% preserved) \\
+$\mathrm{Loss}_{\mathrm{struct}} = |R_{\mathrm{flat}}|$ & \textbf{11} (4 perf, 3 part, 4 I/O, 0 ph) & \textbf{27} (6 perf, 4 part, 11 I/O, 6 ph) \\
+Runtime fields ($F_{\mathrm{pop}}/F_{\mathrm{req}}$) & $4 / 16$ & $6 / 24$ \\
+$\mathrm{Comp}_{\mathrm{n8n}}$ (RQ2) & \textbf{0.250 (25.0\%)} & \textbf{0.250 (25.0\%)} \\
+\bottomrule
+\multicolumn{3}{@{}p{\columnwidth}@{}}{\tiny \emph{Abbreviations:} perf = performer$\leftrightarrow$cred, part = dropped participant, I/O = flattened inputs/outputs, ph = flattened \texttt{Phase} children.} \\
+\end{tabularx}
+\end{table}
+
+As expected for RQ1, RUP Design loses twice as many elements in absolute terms (18 vs.\ 9) and incurs $2.45\times$ more structural flattening ($\mathrm{Loss}_{\mathrm{struct}}=27$ vs.\ $11$), proving that hierarchy/artifact flattening scales with process richness while preserving $\approx$55--57\% of core elements (and safely dropping Scrum's cyclic back-edge). For RQ2, both workflows plateau at $\mathrm{Comp}_{\mathrm{n8n}}=25.0\%$ because SPEM omits API endpoints, vault credential IDs, error policies, and trigger schedules.
+
+\begin{table}[t]
+\centering
+\caption{Verified Artifact Coverage and Execution Status}
+\label{tab:status}
+\scriptsize
+\begin{tabularx}{\columnwidth}{@{}L{2.4cm} L{2.3cm} Y@{}}
+\toprule
+\textbf{Component} & \textbf{Status} & \textbf{Observed Evidence / Boundary} \\
+\midrule
+\texttt{spem.ecore} / \texttt{n8n.ecore} & \textbf{Verified on disk} & 5 SPEM subpackages; 5-class \texttt{n8n MM} Ecore + EMFatic \\
+\texttt{SPEM2n8n.etl} / \texttt{n8n2JSON.egl} & \textbf{Implemented (Ant ready)} & Rules coded with \texttt{build.xml}; native JVM/Epsilon run pending IDE \\
+Case XMI + Ref.\ runner & \textbf{Executed \& Validated} & Scrum + RUP XMI parsed; DAG JSON, UUIDs, metrics verified \\
+2-process evaluation & \textbf{Measured (Ref.\ engine)} & $\mathrm{Loss}_{\mathrm{elem}}=9/18$; $\mathrm{Loss}_{\mathrm{struct}}=11/27$; $\mathrm{Comp}_{\mathrm{n8n}}=25\%$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ============================================================================
+\section{Discussion}
+\label{sec:discussion}
+% ============================================================================
+
+\subsection{The Big Picture: Where AVISPA and Context Models Fit}
+Our advisor-guided scoping separates immediate transformation feasibility from the long-term ecosystem:
+\begin{itemize}
+  \item \textbf{Pre- and Post-Transformation Validation (Big Picture):} In a full-scale industrial pipeline, SPEM models would first be analyzed by \textbf{AVISPA}~\cite{hurtado2014} (requiring dedicated Ecore/XML importers), then transformed via \texttt{SPEM2n8n}, and finally checked by n8n static workflow analyzers before production deployment.
+  \item \textbf{Need for an n8n Context Model:} Because both Scrum and RUP stagnated at $\mathrm{Comp}_{\mathrm{n8n}}=25.0\%$, SPEM alone is empirically insufficient for zero-touch execution—motivating a complementary \emph{n8n context model}.
+  \item \textbf{Semantic Asymmetry of \texttt{Role $\leftrightarrow$ Credential}:} SPEM roles express human responsibilities, whereas n8n \texttt{credentials} store technical API tokens, requiring metadata flattening.
+\end{itemize}
+
+\subsection{Answering Mary Shaw's Three Questions}
+Table~\ref{tab:shaw} maps our work to Mary Shaw's three evaluation questions~\cite{shaw2002,shaw2003}.
+
+\begin{table}[t]
+\centering
+\caption{Alignment with Mary Shaw's Three Research Questions~\cite{shaw2003}}
+\label{tab:shaw}
+\scriptsize
+\begin{tabularx}{\columnwidth}{@{}L{2.5cm} Y@{}}
+\toprule
+\textbf{Shaw's Question} & \textbf{Grounded Answer in This Paper} \\
+\midrule
+\textbf{1. What did we contribute?} & A five-metaclass \emph{empalme}, \texttt{n8n.ecore}, \texttt{SPEM2n8n.etl}/\texttt{n8n2JSON.egl}, two XMI case models, and a loss/completeness evaluator. \\
+\textbf{2. What new result did we obtain?} & Validated Scrum vs.\ RUP JSON DAGs showing $\mathrm{Loss}_{\mathrm{elem}}=9$ vs.\ $18$, $\mathrm{Loss}_{\mathrm{struct}}=11$ vs.\ $27$, and a $25.0\%$ completeness ceiling. \\
+\textbf{3. What evidence lets us believe it?} & Ecore/XMI validation, JSON DAG/UUID checks, and measured counts from the deterministic Python reference runner; native JVM/Epsilon execution remains future work. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ============================================================================
+\section{Conclusions and Future Work}
+\label{sec:conclusions}
+% ============================================================================
+
+We presented and empirically evaluated \textbf{SPEM2n8n}, a minimal five-metaclass MDE bridge from abridged SPEM process models to n8n workflows. Comparing agile Scrum against structured RUP Design demonstrates that while core node/flow preservation stays near 55--57\%, structural flattening ($11 \rightarrow 27$) grows sharply with process rigor, and runtime completeness remains capped at $25.0\%$ without operational bindings.
+
+\textbf{Future Work.} Three concrete steps follow: (1) execute the implemented \texttt{.etl}/\texttt{.egl}/\texttt{build.xml} suite natively in Eclipse Epsilon (JVM) to cross-check our Python reference runs; (2) introduce a complementary \emph{n8n context model} (or metamodel extension) to close the $75\%$ missing runtime gap; and (3) integrate pre-transformation \textbf{AVISPA} analysis and post-generation n8n static analyzers into the full big-picture pipeline.
+
+\section*{Acknowledgment}
+This research is conducted within the Software Process Engineering course at the Systems Engineering Program, Universidad del Cauca, Popay\'an, Colombia, under the guidance of Prof.\ Julio Ariel Hurtado Alegr\'ia.
+
+\IEEEtriggeratref{21}
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

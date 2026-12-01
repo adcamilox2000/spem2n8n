@@ -1,0 +1,82 @@
+{
+  "process_a_scrum": {
+    "workflow_name": "Scrum_Sprint_Workflow",
+    "spem_counts": {
+      "DeliveryProcess": 1,
+      "Phase_Iteration": 0,
+      "TaskUse": 4,
+      "Next_edges_total": 4,
+      "Next_edges_acyclic": 3,
+      "Next_edges_cyclic_excluded": 1,
+      "RoleUse": 2,
+      "WorkProductUse": 2,
+      "TaskDefinition": 4,
+      "RoleDefinition": 2,
+      "WorkProductDefinition": 2
+    },
+    "n8n_counts": {
+      "Workflow": 1,
+      "Nodes": 4,
+      "Connections": 3,
+      "Parameters": 5,
+      "Credentials": 4
+    },
+    "metrics": {
+      "E_SPEM": 21,
+      "E_mapped": 12,
+      "Loss_elem": 9,
+      "preservation_pct": 57.1,
+      "Loss_struct": 11,
+      "Loss_struct_breakdown": {
+        "performer_to_credential": 4,
+        "participant_dropped": 3,
+        "dataflow_io_flattened": 4,
+        "phase_hierarchy_flattened": 0
+      },
+      "F_populated": 4,
+      "F_required": 16,
+      "Comp_n8n": 0.25,
+      "Comp_n8n_pct": 25.0
+    }
+  },
+  "process_b_rup_design": {
+    "workflow_name": "RUP_Design_Workflow",
+    "spem_counts": {
+      "DeliveryProcess": 1,
+      "Phase_Iteration": 2,
+      "TaskUse": 6,
+      "Next_edges_total": 5,
+      "Next_edges_acyclic": 5,
+      "Next_edges_cyclic_excluded": 0,
+      "RoleUse": 4,
+      "WorkProductUse": 6,
+      "TaskDefinition": 6,
+      "RoleDefinition": 4,
+      "WorkProductDefinition": 6
+    },
+    "n8n_counts": {
+      "Workflow": 1,
+      "Nodes": 6,
+      "Connections": 5,
+      "Parameters": 13,
+      "Credentials": 5
+    },
+    "metrics": {
+      "E_SPEM": 40,
+      "E_mapped": 22,
+      "Loss_elem": 18,
+      "preservation_pct": 55.0,
+      "Loss_struct": 27,
+      "Loss_struct_breakdown": {
+        "performer_to_credential": 6,
+        "participant_dropped": 4,
+        "dataflow_io_flattened": 11,
+        "phase_hierarchy_flattened": 6
+      },
+      "F_populated": 6,
+      "F_required": 24,
+      "Comp_n8n": 0.25,
+      "Comp_n8n_pct": 25.0
+    }
+  }
+}

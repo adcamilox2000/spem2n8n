@@ -1,0 +1,278 @@
+// ============================================================================
+// SPEM2n8n.etl — Model-to-Model Transformation (SPEM / SSPM -> n8n MM)
+// Stage 1 of the SPEM2n8n Eclipse Epsilon Transformation Chain
+// Implements the five-metaclass empalme:
+//   Process, Task, ControlFlow, WorkProduct, Role
+// Five named ETL rules:
+//   1. Activity2Workflow
+//   2. TaskUse2Node
+//   3. Next2Connection
+//   4. @lazy WorkProduct2Parameter
+//   5. @lazy RoleUse2Credential
+// ============================================================================
+
+pre {
+  var visitedOrder : Sequence = new Sequence;
+  var backEdges : Set = new Set;
+  var uuidHelper = Native("java.util.UUID");
+
+  // Compute deterministic linear order & identify cyclic back-edges once.
+  for (proc in SPEM!Activity.all.select(a | a.isRootProcess())) {
+    var tasks = proc.collectAllTaskUses();
+    var entry = tasks.selectOne(t | t.incomingNextTasks(tasks).isEmpty());
+    if (entry.isUndefined() and not tasks.isEmpty()) {
+      entry = tasks.first();
+    }
+    var current = entry;
+    while (current.isDefined() and not visitedOrder.includes(current)) {
+      visitedOrder.add(current);
+      if (current.next.isDefined() and current.next.isKindOf(SPEM!TaskUse)) {
+        if (visitedOrder.includes(current.next)) {
+          backEdges.add(current);
+          break;
+        }
+        current = current.next;
+      } else {
+        break;
+      }
+    }
+    // Include any disconnected TaskUses deterministically
+    for (t in tasks) {
+      if (not visitedOrder.includes(t)) {
+        visitedOrder.add(t);
+      }
+    }
+  }
+}
+
+// ----------------------------------------------------------------------------
+// Rule 1: Process (Activity / DeliveryProcess -> n8n Workflow)
+// ----------------------------------------------------------------------------
+rule Activity2Workflow
+  transform p : SPEM!Activity
+  to w : n8n!Workflow {
+  guard : p.isRootProcess()
+
+  w.name = p.cleanName();
+  w.executionOrder = "v1";
+
+  var allTasks = p.collectAllTaskUses();
+  w.nodes.addAll(allTasks.equivalent("TaskUse2Node"));
+
+  for (src in allTasks) {
+    if (src.hasAcyclicNext()) {
+      w.connections.add(src.equivalent("Next2Connection"));
+    }
+  }
+}
+
+// ----------------------------------------------------------------------------
+// Rule 2: Task (TaskUse -> TaskDefinition -> n8n Node)
+// ----------------------------------------------------------------------------
+rule TaskUse2Node
+  transform t : SPEM!TaskUse
+  to n : n8n!Node {
+
+  var taskName = t.resolvedName();
+  var stereo = t.inferStereotype();
+  var nodeType = t.inferNodeType(stereo);
+
+  n.id = t.deterministicUuid(taskName);
+  n.name = taskName;
+  n.stereotype = stereo;
+  n.type = nodeType;
+
+  // Trigger context placeholder when SPEM omits runtime webhook/schedule details
+  if (stereo == "<<Trigger>>") {
+    var triggerParam = new n8n!Parameter;
+    triggerParam.key = "path";
+    triggerParam.value = "<context-required>";
+    n.parameters.add(triggerParam);
+  }
+
+  // Decision condition placeholder for Core gate nodes
+  if (stereo == "<<Core>>") {
+    var condParam = new n8n!Parameter;
+    condParam.key = "conditions";
+    condParam.value = "={{$json.approved}}";
+    n.parameters.add(condParam);
+  }
+
+  // WorkProducts mapped via @lazy WorkProduct2Parameter (WorkProductUse per task)
+  for (wpu in SPEM!WorkProductUse.all.select(w | w.linkedProcessElement == t)) {
+    var pUse = wpu.equivalent("WorkProduct2Parameter");
+    if (pUse.isDefined()) {
+      n.parameters.add(pUse);
+    }
+  }
+
+  // Fallback for TaskDefinition inputs/outputs lacking explicit WorkProductUse
+  if (t.linkTask.isDefined()) {
+    for (wpIn in t.linkTask.inputs) {
+      if (not n.parameters.exists(p | p.value == wpIn.cleanName())) {
+        var pIn = new n8n!Parameter;
+        pIn.key = "input:" + wpIn.cleanName();
+        pIn.value = wpIn.cleanName();
+        n.parameters.add(pIn);
+      }
+    }
+    for (wpOut in t.linkTask.outputs) {
+      if (not n.parameters.exists(p | p.value == wpOut.cleanName())) {
+        var pOut = new n8n!Parameter;
+        pOut.key = "output:" + wpOut.cleanName();
+        pOut.value = wpOut.cleanName();
+        n.parameters.add(pOut);
+      }
+    }
+    // Primary performer RoleUse mapped via @lazy RoleUse2Credential
+    if (t.linkTask.performer.isDefined() and stereo <> "<<Core>>") {
+      var matchingRoleUse = SPEM!RoleUse.all.selectOne(ru | ru.linkRole == t.linkTask.performer);
+      if (matchingRoleUse.isDefined() and n.credentials.isEmpty()) {
+        var eq = matchingRoleUse.equivalent("RoleUse2Credential");
+        if (eq.eContainer().isUndefined()) {
+          n.credentials.add(eq);
+        } else {
+          var c = new n8n!Credential;
+          c.credType = eq.credType;
+          c.credName = eq.credName;
+          n.credentials.add(c);
+        }
+      }
+    }
+  }
+}
+
+// ----------------------------------------------------------------------------
+// Rule 3: ControlFlow (WorkBreakDownElement.next -> n8n Connection)
+// Explicitly excludes cyclic back-edges (sublanguage scoping).
+// ----------------------------------------------------------------------------
+rule Next2Connection
+  transform src : SPEM!TaskUse
+  to c : n8n!Connection {
+  guard : src.hasAcyclicNext()
+
+  c.source = src.equivalent("TaskUse2Node");
+  c.target = src.next.equivalent("TaskUse2Node");
+  c.outPort = 0;
+  c.inPort = 0;
+}
+
+// ----------------------------------------------------------------------------
+// Rule 4: WorkProduct (WorkProductUse -> n8n Parameter)
+// ----------------------------------------------------------------------------
+@lazy
+rule WorkProduct2Parameter
+  transform wpu : SPEM!WorkProductUse
+  to param : n8n!Parameter {
+
+  var targetName = wpu.cleanName();
+  if (wpu.linkWorkProduct.isDefined()) {
+    targetName = wpu.linkWorkProduct.cleanName();
+  }
+  param.key = "artifact:" + wpu.cleanName();
+  param.value = targetName;
+}
+
+// ----------------------------------------------------------------------------
+// Rule 5: Role (RoleUse -> n8n Credential placeholder)
+// Represents the Role <-> Credential semantic asymmetry identified in SPEM2n8n.
+// ----------------------------------------------------------------------------
+@lazy
+rule RoleUse2Credential
+  transform ru : SPEM!RoleUse
+  to cred : n8n!Credential {
+
+  var roleName = ru.cleanName();
+  var cType = "httpHeaderAuth";
+  if (ru.linkRole.isDefined()) {
+    roleName = ru.linkRole.cleanName();
+    cType = ru.linkRole.inferCredType();
+  }
+  cred.credType = cType;
+  cred.credName = "<role:" + roleName + ">";
+}
+
+// ============================================================================
+// EOL Operations
+// ============================================================================
+operation SPEM!Activity isRootProcess() : Boolean {
+  return self.isTypeOf(SPEM!DeliveryProcess) or self.isTypeOf(SPEM!Process);
+}
+
+operation SPEM!Activity collectAllTaskUses() : Sequence {
+  var result : Sequence = new Sequence;
+  for (el in self.nestedElements) {
+    if (el.isKindOf(SPEM!TaskUse)) {
+      result.add(el);
+    } else if (el.isKindOf(SPEM!Activity)) {
+      result.addAll(el.collectAllTaskUses());
+    }
+  }
+  return result;
+}
+
+operation SPEM!TaskUse incomingNextTasks(allTasks : Sequence) : Sequence {
+  return allTasks.select(other | other.next == self);
+}
+
+operation SPEM!TaskUse hasAcyclicNext() : Boolean {
+  return self.next.isDefined()
+     and self.next.isKindOf(SPEM!TaskUse)
+     and not backEdges.includes(self);
+}
+
+operation SPEM!TaskUse resolvedName() : String {
+  if (self.name.isDefined() and self.name.trim().length() > 0) {
+    return self.name.trim().replace(" ", "_");
+  }
+  if (self.linkTask.isDefined() and self.linkTask.name.isDefined()) {
+    return self.linkTask.name.trim().replace(" ", "_");
+  }
+  return "Unnamed_Task";
+}
+
+operation SPEM!TaskUse inferStereotype() : String {
+  var tokens = self.resolvedName().toLowerCase().split("_");
+  var hasAcyclicIncoming = SPEM!TaskUse.all.exists(other | other.hasAcyclicNext() and other.next == self);
+  if (not hasAcyclicIncoming) {
+    return "<<Trigger>>";
+  }
+  if (tokens.includes("approve") or tokens.includes("gate") or tokens.includes("decide") or tokens.includes("if")) {
+    return "<<Core>>";
+  }
+  return "<<Action>>";
+}
+
+operation SPEM!TaskUse inferNodeType(stereo : String) : String {
+  if (stereo == "<<Trigger>>") {
+    return "n8n-nodes-base.webhook";
+  }
+  if (stereo == "<<Core>>") {
+    return "n8n-nodes-base.if";
+  }
+  var nm = self.resolvedName().toLowerCase();
+  if (nm.contains("review") or nm.contains("daily") or nm.contains("standup")
+      or nm.contains("retro") or nm.contains("notify") or nm.contains("slack")) {
+    return "n8n-nodes-base.slack";
+  }
+  return "n8n-nodes-base.httpRequest";
+}
+
+operation SPEM!TaskUse deterministicUuid(seed : String) : String {
+  return uuidHelper.nameUUIDFromBytes(seed.getBytes("UTF-8")).toString();
+}
+
+operation SPEM!spemElement cleanName() : String {
+  if (self.name.isDefined()) {
+    return self.name.trim().replace(" ", "_");
+  }
+  return "Element";
+}
+
+operation SPEM!RoleDefinition inferCredType() : String {
+  var nm = self.cleanName().toLowerCase();
+  if (nm.contains("review") or nm.contains("scrum") or nm.contains("master")) {
+    return "slackApi";
+  }
+  return "httpHeaderAuth";
+}

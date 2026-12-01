@@ -1,0 +1,23 @@
+<?xml version='1.0' encoding='utf-8'?>
+<n8n:Workflow xmlns:n8n="http://n8n.io/workflow/1.0" xmlns:xmi="http://www.omg.org/XMI" xmi:version="2.0" name="Scrum_Sprint_Workflow" executionOrder="v1">
+  <nodes id="d80f1311-de48-55a8-895f-866ba25a2005" name="Sprint_Planning" type="n8n-nodes-base.webhook" stereotype="&lt;&lt;Trigger&gt;&gt;">
+    <parameters key="path" value="&lt;context-required&gt;" />
+    <parameters key="output:SprintBacklog" value="SprintBacklog" />
+    <credentials credType="slackApi" credName="&lt;role:ScrumMaster&gt;" />
+  </nodes>
+  <nodes id="f03b2363-262d-5699-9b9a-eb5ee69e2532" name="Daily_Development" type="n8n-nodes-base.slack" stereotype="&lt;&lt;Action&gt;&gt;">
+    <parameters key="artifact:SprintBacklog_Use" value="SprintBacklog" />
+    <parameters key="output:ProductIncrement" value="ProductIncrement" />
+    <credentials credType="slackApi" credName="&lt;role:ScrumTeam&gt;" />
+  </nodes>
+  <nodes id="45fd43b7-b8f3-540e-811a-9b51b7fdc683" name="Sprint_Review" type="n8n-nodes-base.slack" stereotype="&lt;&lt;Action&gt;&gt;">
+    <parameters key="artifact:ProductIncrement_Use" value="ProductIncrement" />
+    <credentials credType="slackApi" credName="&lt;role:ScrumTeam&gt;" />
+  </nodes>
+  <nodes id="c0cbef61-5730-5bd4-978e-4d4002e72d2c" name="Sprint_Retrospective" type="n8n-nodes-base.slack" stereotype="&lt;&lt;Action&gt;&gt;">
+    <credentials credType="slackApi" credName="&lt;role:ScrumMaster&gt;" />
+  </nodes>
+  <connections source="//@nodes.0" target="//@nodes.1" outPort="0" inPort="0" />
+  <connections source="//@nodes.1" target="//@nodes.2" outPort="0" inPort="0" />
+  <connections source="//@nodes.2" target="//@nodes.3" outPort="0" inPort="0" />
+</n8n:Workflow>

@@ -1,0 +1,119 @@
+{
+  "name": "Scrum_Sprint_Workflow",
+  "nodes": [
+    {
+      "id": "d80f1311-de48-55a8-895f-866ba25a2005",
+      "name": "Sprint_Planning",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        250,
+        300
+      ],
+      "parameters": {
+        "path": "<context-required>",
+        "output:SprintBacklog": "SprintBacklog"
+      },
+      "credentials": {
+        "slackApi": {
+          "id": "<role:ScrumMaster>",
+          "name": "<role:ScrumMaster>"
+        }
+      }
+    },
+    {
+      "id": "f03b2363-262d-5699-9b9a-eb5ee69e2532",
+      "name": "Daily_Development",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2,
+      "position": [
+        510,
+        300
+      ],
+      "parameters": {
+        "artifact:SprintBacklog_Use": "SprintBacklog",
+        "output:ProductIncrement": "ProductIncrement"
+      },
+      "credentials": {
+        "slackApi": {
+          "id": "<role:ScrumTeam>",
+          "name": "<role:ScrumTeam>"
+        }
+      }
+    },
+    {
+      "id": "45fd43b7-b8f3-540e-811a-9b51b7fdc683",
+      "name": "Sprint_Review",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2,
+      "position": [
+        770,
+        300
+      ],
+      "parameters": {
+        "artifact:ProductIncrement_Use": "ProductIncrement"
+      },
+      "credentials": {
+        "slackApi": {
+          "id": "<role:ScrumTeam>",
+          "name": "<role:ScrumTeam>"
+        }
+      }
+    },
+    {
+      "id": "c0cbef61-5730-5bd4-978e-4d4002e72d2c",
+      "name": "Sprint_Retrospective",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2,
+      "position": [
+        1030,
+        300
+      ],
+      "parameters": {},
+      "credentials": {
+        "slackApi": {
+          "id": "<role:ScrumMaster>",
+          "name": "<role:ScrumMaster>"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Sprint_Planning": {
+      "main": [
+        [
+          {
+            "node": "Daily_Development",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Daily_Development": {
+      "main": [
+        [
+          {
+            "node": "Sprint_Review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sprint_Review": {
+      "main": [
+        [
+          {
+            "node": "Sprint_Retrospective",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

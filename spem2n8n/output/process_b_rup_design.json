@@ -1,0 +1,180 @@
+{
+  "name": "RUP_Design_Workflow",
+  "nodes": [
+    {
+      "id": "01825004-c43e-5582-ad55-4ea56b5ef7e2",
+      "name": "Trigger_ReqSpec",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        250,
+        300
+      ],
+      "parameters": {
+        "path": "<context-required>",
+        "artifact:VisionDocument_In": "VisionDocument",
+        "artifact:UseCaseSpec_Out": "UseCaseSpec"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "<role:SystemAnalyst>",
+          "name": "<role:SystemAnalyst>"
+        }
+      }
+    },
+    {
+      "id": "a79e3100-f4e4-56e2-8ad1-71b5bf84d971",
+      "name": "Specify_Architecture",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        510,
+        300
+      ],
+      "parameters": {
+        "artifact:SoftwareArchDoc_Out": "SoftwareArchDoc",
+        "input:UseCaseSpec": "UseCaseSpec"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "<role:SoftwareArchitect>",
+          "name": "<role:SoftwareArchitect>"
+        }
+      }
+    },
+    {
+      "id": "fe4dbd3b-532c-519b-aaba-a458a92ce264",
+      "name": "Refine_Component_Design",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        770,
+        300
+      ],
+      "parameters": {
+        "artifact:ComponentDesignModel_Out": "ComponentDesignModel",
+        "input:SoftwareArchDoc": "SoftwareArchDoc"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "<role:SoftwareArchitect>",
+          "name": "<role:SoftwareArchitect>"
+        }
+      }
+    },
+    {
+      "id": "d795ed68-83ed-5d71-833b-55b17a004a11",
+      "name": "Review_Design_Model",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2,
+      "position": [
+        1030,
+        300
+      ],
+      "parameters": {
+        "artifact:ReviewChecklist_Out": "ReviewChecklistRecord",
+        "input:ComponentDesignModel": "ComponentDesignModel"
+      },
+      "credentials": {
+        "slackApi": {
+          "id": "<role:DesignReviewer>",
+          "name": "<role:DesignReviewer>"
+        }
+      }
+    },
+    {
+      "id": "21f8b2fe-70da-540d-9859-51f73803a695",
+      "name": "Approve_Design_Gate",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1290,
+        300
+      ],
+      "parameters": {
+        "conditions": "={{$json.approved}}",
+        "input:ReviewChecklistRecord": "ReviewChecklistRecord"
+      }
+    },
+    {
+      "id": "453eed25-6bc5-5613-8332-7a851d3cd0a6",
+      "name": "Publish_Design_Baseline",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        1550,
+        300
+      ],
+      "parameters": {
+        "artifact:BaselinePackage_Out": "BaselinedDesignPackage",
+        "input:ComponentDesignModel": "ComponentDesignModel"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "<role:ConfigurationManager>",
+          "name": "<role:ConfigurationManager>"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Trigger_ReqSpec": {
+      "main": [
+        [
+          {
+            "node": "Specify_Architecture",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Specify_Architecture": {
+      "main": [
+        [
+          {
+            "node": "Refine_Component_Design",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Refine_Component_Design": {
+      "main": [
+        [
+          {
+            "node": "Review_Design_Model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Review_Design_Model": {
+      "main": [
+        [
+          {
+            "node": "Approve_Design_Gate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approve_Design_Gate": {
+      "main": [
+        [
+          {
+            "node": "Publish_Design_Baseline",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Ant build script for running SPEM2n8n (ETL) + n8n2JSON (EGL) inside Eclipse Epsilon -->
+<project name="SPEM2n8n" default="run-all" basedir="..">
+
+  <property name="spem.ecore" location="metamodels/spem.ecore"/>
+  <property name="n8n.ecore" location="metamodels/n8n.ecore"/>
+
+  <target name="transform-case">
+    <epsilon.emf.loadModel name="SPEM"
+        modelfile="${input.xmi}"
+        metamodelfile="${spem.ecore}"
+        read="true" store="false"/>
+
+    <epsilon.emf.loadModel name="n8n"
+        modelfile="${mid.xmi}"
+        metamodelfile="${n8n.ecore}"
+        read="false" store="true"/>
+
+    <epsilon.etl src="transformations/SPEM2n8n.etl">
+      <model ref="SPEM"/>
+      <model ref="n8n"/>
+    </epsilon.etl>
+
+    <epsilon.egl src="transformations/n8n2JSON.egl" target="${output.json}">
+      <model ref="n8n"/>
+    </epsilon.egl>
+
+    <epsilon.disposeModels/>
+  </target>
+
+  <target name="run-all">
+    <antcall target="transform-case">
+      <param name="input.xmi" value="models/process_a_scrum.xmi"/>
+      <param name="mid.xmi" value="output/process_a_scrum.n8n.xmi"/>
+      <param name="output.json" value="output/process_a_scrum.json"/>
+    </antcall>
+    <antcall target="transform-case">
+      <param name="input.xmi" value="models/process_b_rup_design.xmi"/>
+      <param name="mid.xmi" value="output/process_b_rup_design.n8n.xmi"/>
+      <param name="output.json" value="output/process_b_rup_design.json"/>
+    </antcall>
+  </target>
+
+</project>

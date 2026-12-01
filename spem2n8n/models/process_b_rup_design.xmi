@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<methodPlugin:MethodLibrary xmi:version="2.0"
+    xmlns:xmi="http://www.omg.org/XMI"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xmlns:methodPlugin="http://spem/1.0/MethodPlugin"
+    xmlns:processStructure="http://spem/1.0/ProcessStructure"
+    xmlns:methodContent="http://spem/1.0/MethodContent"
+    name="RUP_Design_Library"
+    description="Structured RUP Software Design SPEM 2.0 Library (Process B)">
+  <ownedMethodPlugin name="RUP_Design_Plugin" description="Structured RUP Design discipline plugin">
+    <ownedProcessPackage name="RUP_Design_Process_Package">
+      <processElements xsi:type="processStructure:DeliveryProcess"
+          name="RUP_Design_Workflow"
+          description="Structured RUP architecture, component design, review, and baseline workflow"
+          processPerformer="//@ownedMethodPlugin.0/@ownedProcessPackage.0/@processElements.0/@nestedElements.0/@nestedElements.3 //@ownedMethodPlugin.0/@ownedProcessPackage.0/@processElements.0/@nestedElements.0/@nestedElements.4 //@ownedMethodPlugin.0/@ownedProcessPackage.0/@processElements.0/@nestedElements.1/@nestedElements.3 //@ownedMethodPlugin.0/@ownedProcessPackage.0/@processElements.0/@nestedElements.1/@nestedElements.4"
+          processParameter="//@ownedMethodPlugin.0/@ownedProcessPackage.0/@processElements.0/@nestedElements.0/@nestedElements.5 //@ownedMethodPlugin.0/@ownedProcessPackage.0/@processElements.0/@nestedElements.0/@nestedElements.6 //@ownedMethodPlugin.0/@ownedProcessPackage.0/@processElements.0/@nestedElements.0/@nestedElements.7 //@ownedMethodPlugin.0/@ownedProcessPackage.0/@processElements.0/@nestedElements.0/@nestedElements.8 //@ownedMethodPlugin.0/@ownedProcessPackage.0/@processElements.0/@nestedElements.1/@nestedElements.5 //@ownedMethodPlugin.0/@ownedProcessPackage.0/@processElements.0/@nestedElements.1/@nestedElements.6">
+        <nestedElements xsi:type="processStructure:Phase"
+            name="Architecture_Definition_Phase"
+            description="Analyze requirements and synthesize software architecture">
+          <nestedElements xsi:type="processStructure:TaskUse"
+              name="Trigger_ReqSpec"
+              linkTask="//@ownedMethodPlugin.0/@ownedMethodContentPackage.0/@methodContentElement.10"
+              next="//@ownedMethodPlugin.0/@ownedProcessPackage.0/@processElements.0/@nestedElements.0/@nestedElements.1"/>
+          <nestedElements xsi:type="processStructure:TaskUse"
+              name="Specify_Architecture"
+              linkTask="//@ownedMethodPlugin.0/@ownedMethodContentPackage.0/@methodContentElement.11"
+              next="//@ownedMethodPlugin.0/@ownedProcessPackage.0/@processElements.0/@nestedElements.0/@nestedElements.2"/>
+          <nestedElements xsi:type="processStructure:TaskUse"
+              name="Refine_Component_Design"
+              linkTask="//@ownedMethodPlugin.0/@ownedMethodContentPackage.0/@methodContentElement.12"
+              next="//@ownedMethodPlugin.0/@ownedProcessPackage.0/@processElements.0/@nestedElements.1/@nestedElements.0"/>
+          <nestedElements xsi:type="processStructure:RoleUse"
+              name="SystemAnalyst_Use"
+              linkRole="//@ownedMethodPlugin.0/@ownedMethodContentPackage.0/@methodContentElement.0"/>
+          <nestedElements xsi:type="processStructure:RoleUse"
+              name="SoftwareArchitect_Use"
+              linkRole="//@ownedMethodPlugin.0/@ownedMethodContentPackage.0/@methodContentElement.1"/>
+          <nestedElements xsi:type="processStructure:WorkProductUse"
+              name="VisionDocument_In"
+              linkWorkProduct="//@ownedMethodPlugin.0/@ownedMethodContentPackage.0/@methodContentElement.4"
+              linkedProcessElement="//@ownedMethodPlugin.0/@ownedProcessPackage.0/@processElements.0/@nestedElements.0/@nestedElements.0"/>
+          <nestedElements xsi:type="processStructure:WorkProductUse"
+              name="UseCaseSpec_Out"
+              linkWorkProduct="//@ownedMethodPlugin.0/@ownedMethodContentPackage.0/@methodContentElement.5"
+              linkedProcessElement="//@ownedMethodPlugin.0/@ownedProcessPackage.0/@processElements.0/@nestedElements.0/@nestedElements.0"/>
+          <nestedElements xsi:type="processStructure:WorkProductUse"
+              name="SoftwareArchDoc_Out"
+              linkWorkProduct="//@ownedMethodPlugin.0/@ownedMethodContentPackage.0/@methodContentElement.6"
+              linkedProcessElement="//@ownedMethodPlugin.0/@ownedProcessPackage.0/@processElements.0/@nestedElements.0/@nestedElements.1"/>
+          <nestedElements xsi:type="processStructure:WorkProductUse"
+              name="ComponentDesignModel_Out"
+              linkWorkProduct="//@ownedMethodPlugin.0/@ownedMethodContentPackage.0/@methodContentElement.7"
+              linkedProcessElement="//@ownedMethodPlugin.0/@ownedProcessPackage.0/@processElements.0/@nestedElements.0/@nestedElements.2"/>
+        </nestedElements>
+        <nestedElements xsi:type="processStructure:Phase"
+            name="Review_and_Baseline_Phase"
+            description="Peer review design artifacts, gate approval, and baseline configuration">
+          <nestedElements xsi:type="processStructure:TaskUse"
+              name="Review_Design_Model"
+              linkTask="//@ownedMethodPlugin.0/@ownedMethodContentPackage.0/@methodContentElement.13"
+              next="//@ownedMethodPlugin.0/@ownedProcessPackage.0/@processElements.0/@nestedElements.1/@nestedElements.1"/>
+          <nestedElements xsi:type="processStructure:TaskUse"
+              name="Approve_Design_Gate"
+              linkTask="//@ownedMethodPlugin.0/@ownedMethodContentPackage.0/@methodContentElement.14"
+              next="//@ownedMethodPlugin.0/@ownedProcessPackage.0/@processElements.0/@nestedElements.1/@nestedElements.2"/>
+          <nestedElements xsi:type="processStructure:TaskUse"
+              name="Publish_Design_Baseline"
+              linkTask="//@ownedMethodPlugin.0/@ownedMethodContentPackage.0/@methodContentElement.15"/>
+          <nestedElements xsi:type="processStructure:RoleUse"
+              name="DesignReviewer_Use"
+              linkRole="//@ownedMethodPlugin.0/@ownedMethodContentPackage.0/@methodContentElement.2"/>
+          <nestedElements xsi:type="processStructure:RoleUse"
+              name="ConfigurationManager_Use"
+              linkRole="//@ownedMethodPlugin.0/@ownedMethodContentPackage.0/@methodContentElement.3"/>
+          <nestedElements xsi:type="processStructure:WorkProductUse"
+              name="ReviewChecklist_Out"
+              linkWorkProduct="//@ownedMethodPlugin.0/@ownedMethodContentPackage.0/@methodContentElement.8"
+              linkedProcessElement="//@ownedMethodPlugin.0/@ownedProcessPackage.0/@processElements.0/@nestedElements.1/@nestedElements.0"/>
+          <nestedElements xsi:type="processStructure:WorkProductUse"
+              name="BaselinePackage_Out"
+              linkWorkProduct="//@ownedMethodPlugin.0/@ownedMethodContentPackage.0/@methodContentElement.9"
+              linkedProcessElement="//@ownedMethodPlugin.0/@ownedProcessPackage.0/@processElements.0/@nestedElements.1/@nestedElements.2"/>
+        </nestedElements>
+      </processElements>
+    </ownedProcessPackage>
+    <ownedMethodContentPackage name="RUP_Design_MethodContent">
+      <methodContentElement xsi:type="methodContent:RoleDefinition" name="SystemAnalyst"/>
+      <methodContentElement xsi:type="methodContent:RoleDefinition" name="SoftwareArchitect"/>
+      <methodContentElement xsi:type="methodContent:RoleDefinition" name="DesignReviewer"/>
+      <methodContentElement xsi:type="methodContent:RoleDefinition" name="ConfigurationManager"/>
+      <methodContentElement xsi:type="methodContent:WorkProductDefinition" name="VisionDocument"/>
+      <methodContentElement xsi:type="methodContent:WorkProductDefinition" name="UseCaseSpec"/>
+      <methodContentElement xsi:type="methodContent:WorkProductDefinition" name="SoftwareArchDoc"/>
+      <methodContentElement xsi:type="methodContent:WorkProductDefinition" name="ComponentDesignModel"/>
+      <methodContentElement xsi:type="methodContent:WorkProductDefinition" name="ReviewChecklistRecord"/>
+      <methodContentElement xsi:type="methodContent:WorkProductDefinition" name="BaselinedDesignPackage"/>
+      <methodContentElement xsi:type="methodContent:TaskDefinition"
+          name="Trigger_ReqSpec"
+          performer="//@ownedMethodPlugin.0/@ownedMethodContentPackage.0/@methodContentElement.0"
+          participant="//@ownedMethodPlugin.0/@ownedMethodContentPackage.0/@methodContentElement.1"
+          inputs="//@ownedMethodPlugin.0/@ownedMethodContentPackage.0/@methodContentElement.4"
+          outputs="//@ownedMethodPlugin.0/@ownedMethodContentPackage.0/@methodContentElement.5"/>
+      <methodContentElement xsi:type="methodContent:TaskDefinition"
+          name="Specify_Architecture"
+          performer="//@ownedMethodPlugin.0/@ownedMethodContentPackage.0/@methodContentElement.1"
+          participant="//@ownedMethodPlugin.0/@ownedMethodContentPackage.0/@methodContentElement.0"
+          inputs="//@ownedMethodPlugin.0/@ownedMethodContentPackage.0/@methodContentElement.5"
+          outputs="//@ownedMethodPlugin.0/@ownedMethodContentPackage.0/@methodContentElement.6"/>
+      <methodContentElement xsi:type="methodContent:TaskDefinition"
+          name="Refine_Component_Design"
+          performer="//@ownedMethodPlugin.0/@ownedMethodContentPackage.0/@methodContentElement.1"
+          inputs="//@ownedMethodPlugin.0/@ownedMethodContentPackage.0/@methodContentElement.6"
+          outputs="//@ownedMethodPlugin.0/@ownedMethodContentPackage.0/@methodContentElement.7"/>
+      <methodContentElement xsi:type="methodContent:TaskDefinition"
+          name="Review_Design_Model"
+          performer="//@ownedMethodPlugin.0/@ownedMethodContentPackage.0/@methodContentElement.2"
+          participant="//@ownedMethodPlugin.0/@ownedMethodContentPackage.0/@methodContentElement.1"
+          inputs="//@ownedMethodPlugin.0/@ownedMethodContentPackage.0/@methodContentElement.7"
+          outputs="//@ownedMethodPlugin.0/@ownedMethodContentPackage.0/@methodContentElement.8"/>
+      <methodContentElement xsi:type="methodContent:TaskDefinition"
+          name="Approve_Design_Gate"
+          performer="//@ownedMethodPlugin.0/@ownedMethodContentPackage.0/@methodContentElement.2"
+          participant="//@ownedMethodPlugin.0/@ownedMethodContentPackage.0/@methodContentElement.3"
+          inputs="//@ownedMethodPlugin.0/@ownedMethodContentPackage.0/@methodContentElement.8"/>
+      <methodContentElement xsi:type="methodContent:TaskDefinition"
+          name="Publish_Design_Baseline"
+          performer="//@ownedMethodPlugin.0/@ownedMethodContentPackage.0/@methodContentElement.3"
+          inputs="//@ownedMethodPlugin.0/@ownedMethodContentPackage.0/@methodContentElement.7"
+          outputs="//@ownedMethodPlugin.0/@ownedMethodContentPackage.0/@methodContentElement.9"/>
+    </ownedMethodContentPackage>
+  </ownedMethodPlugin>
+</methodPlugin:MethodLibrary>

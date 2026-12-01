@@ -1,0 +1,38 @@
+<?xml version='1.0' encoding='utf-8'?>
+<n8n:Workflow xmlns:n8n="http://n8n.io/workflow/1.0" xmlns:xmi="http://www.omg.org/XMI" xmi:version="2.0" name="RUP_Design_Workflow" executionOrder="v1">
+  <nodes id="01825004-c43e-5582-ad55-4ea56b5ef7e2" name="Trigger_ReqSpec" type="n8n-nodes-base.webhook" stereotype="&lt;&lt;Trigger&gt;&gt;">
+    <parameters key="path" value="&lt;context-required&gt;" />
+    <parameters key="artifact:VisionDocument_In" value="VisionDocument" />
+    <parameters key="artifact:UseCaseSpec_Out" value="UseCaseSpec" />
+    <credentials credType="httpHeaderAuth" credName="&lt;role:SystemAnalyst&gt;" />
+  </nodes>
+  <nodes id="a79e3100-f4e4-56e2-8ad1-71b5bf84d971" name="Specify_Architecture" type="n8n-nodes-base.httpRequest" stereotype="&lt;&lt;Action&gt;&gt;">
+    <parameters key="artifact:SoftwareArchDoc_Out" value="SoftwareArchDoc" />
+    <parameters key="input:UseCaseSpec" value="UseCaseSpec" />
+    <credentials credType="httpHeaderAuth" credName="&lt;role:SoftwareArchitect&gt;" />
+  </nodes>
+  <nodes id="fe4dbd3b-532c-519b-aaba-a458a92ce264" name="Refine_Component_Design" type="n8n-nodes-base.httpRequest" stereotype="&lt;&lt;Action&gt;&gt;">
+    <parameters key="artifact:ComponentDesignModel_Out" value="ComponentDesignModel" />
+    <parameters key="input:SoftwareArchDoc" value="SoftwareArchDoc" />
+    <credentials credType="httpHeaderAuth" credName="&lt;role:SoftwareArchitect&gt;" />
+  </nodes>
+  <nodes id="d795ed68-83ed-5d71-833b-55b17a004a11" name="Review_Design_Model" type="n8n-nodes-base.slack" stereotype="&lt;&lt;Action&gt;&gt;">
+    <parameters key="artifact:ReviewChecklist_Out" value="ReviewChecklistRecord" />
+    <parameters key="input:ComponentDesignModel" value="ComponentDesignModel" />
+    <credentials credType="slackApi" credName="&lt;role:DesignReviewer&gt;" />
+  </nodes>
+  <nodes id="21f8b2fe-70da-540d-9859-51f73803a695" name="Approve_Design_Gate" type="n8n-nodes-base.if" stereotype="&lt;&lt;Core&gt;&gt;">
+    <parameters key="conditions" value="={{$json.approved}}" />
+    <parameters key="input:ReviewChecklistRecord" value="ReviewChecklistRecord" />
+  </nodes>
+  <nodes id="453eed25-6bc5-5613-8332-7a851d3cd0a6" name="Publish_Design_Baseline" type="n8n-nodes-base.httpRequest" stereotype="&lt;&lt;Action&gt;&gt;">
+    <parameters key="artifact:BaselinePackage_Out" value="BaselinedDesignPackage" />
+    <parameters key="input:ComponentDesignModel" value="ComponentDesignModel" />
+    <credentials credType="httpHeaderAuth" credName="&lt;role:ConfigurationManager&gt;" />
+  </nodes>
+  <connections source="//@nodes.0" target="//@nodes.1" outPort="0" inPort="0" />
+  <connections source="//@nodes.1" target="//@nodes.2" outPort="0" inPort="0" />
+  <connections source="//@nodes.2" target="//@nodes.3" outPort="0" inPort="0" />
+  <connections source="//@nodes.3" target="//@nodes.4" outPort="0" inPort="0" />
+  <connections source="//@nodes.4" target="//@nodes.5" outPort="0" inPort="0" />
+</n8n:Workflow>

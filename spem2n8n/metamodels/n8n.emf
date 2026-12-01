@@ -1,0 +1,35 @@
+@namespace(uri="http://n8n.io/workflow/1.0", prefix="n8n")
+package n8n;
+
+class Workflow {
+  attr String name;
+  attr String executionOrder = "v1";
+  val Node[*] nodes;
+  val Connection[*] connections;
+}
+
+class Node {
+  attr String id;
+  attr String name;
+  attr String type;
+  attr String stereotype; // <<Trigger>>, <<Action>>, <<Core>>
+  val Parameter[*] parameters;
+  val Credential[*] credentials;
+}
+
+class Connection {
+  ref Node source;
+  ref Node target;
+  attr int outPort = 0;
+  attr int inPort = 0;
+}
+
+class Parameter {
+  attr String key;
+  attr String value;
+}
+
+class Credential {
+  attr String credType;
+  attr String credName;
+}

@@ -1,0 +1,70 @@
+[%
+// ============================================================================
+// n8n2JSON.egl — Model-to-Text Generation (n8n MM -> importable n8n JSON)
+// Stage 2 of the SPEM2n8n Eclipse Epsilon Transformation Chain
+// ============================================================================
+var wf = n8n!Workflow.all.first();
+
+operation typeVersionFor(nodeType : String) : Integer {
+  if (nodeType == "n8n-nodes-base.httpRequest") { return 4; }
+  return 2;
+}
+
+operation jsonEscape(s : String) : String {
+  if (s.isUndefined()) { return ""; }
+  return s.replace("\\", "\\\\").replace("\"", "\\\"");
+}
+%]{
+  "name": "[%=jsonEscape(wf.name)%]",
+  "nodes": [
+[% for (n in wf.nodes) {
+     var idx = loopCount - 1;
+     var xPos = 250 + (idx * 260);
+%]
+    {
+      "id": "[%=jsonEscape(n.id)%]",
+      "name": "[%=jsonEscape(n.name)%]",
+      "type": "[%=jsonEscape(n.type)%]",
+      "typeVersion": [%=typeVersionFor(n.type)%],
+      "position": [[%=xPos%], 300],
+      "parameters": {
+[%   for (p in n.parameters) { %]
+        "[%=jsonEscape(p.key)%]": "[%=jsonEscape(p.value)%]"[% if (hasMore) { %],[% } %]
+[%   } %]
+      }[% if (not n.credentials.isEmpty()) { %],
+      "credentials": {
+[%     for (c in n.credentials) { %]
+        "[%=jsonEscape(c.credType)%]": {
+          "id": "[%=jsonEscape(c.credName)%]",
+          "name": "[%=jsonEscape(c.credName)%]"
+        }[% if (hasMore) { %],[% } %]
+[%     } %]
+      }[% } %]
+    }[% if (hasMore) { %],[% } %]
+[% } %]
+  ],
+  "connections": {
+[%
+var sources = wf.connections.collect(c | c.source.name).asOrderedSet();
+for (srcName in sources) {
+  var outgoing = wf.connections.select(c | c.source.name == srcName);
+%]
+    "[%=jsonEscape(srcName)%]": {
+      "main": [
+        [
+[%   for (c in outgoing) { %]
+          {
+            "node": "[%=jsonEscape(c.target.name)%]",
+            "type": "main",
+            "index": [%=c.inPort%]
+          }[% if (hasMore) { %],[% } %]
+[%   } %]
+        ]
+      ]
+    }[% if (hasMore) { %],[% } %]
+[% } %]
+  },
+  "settings": {
+    "executionOrder": "[%=jsonEscape(wf.executionOrder)%]"
+  }
+}

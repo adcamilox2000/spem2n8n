@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<methodPlugin:MethodLibrary xmi:version="2.0"
+    xmlns:xmi="http://www.omg.org/XMI"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xmlns:methodPlugin="http://spem/1.0/MethodPlugin"
+    xmlns:processStructure="http://spem/1.0/ProcessStructure"
+    xmlns:methodContent="http://spem/1.0/MethodContent"
+    name="Scrum_Library"
+    description="Lightweight Agile Scrum SPEM 2.0 Library (Process A)">
+  <ownedMethodPlugin name="Scrum_Plugin" description="Minimal Scrum plugin">
+    <ownedProcessPackage name="Scrum_Process_Package">
+      <processElements xsi:type="processStructure:DeliveryProcess"
+          name="Scrum_Sprint_Workflow"
+          description="Agile Scrum sprint execution cycle"
+          processPerformer="//@ownedMethodPlugin.0/@ownedProcessPackage.0/@processElements.0/@nestedElements.4 //@ownedMethodPlugin.0/@ownedProcessPackage.0/@processElements.0/@nestedElements.5"
+          processParameter="//@ownedMethodPlugin.0/@ownedProcessPackage.0/@processElements.0/@nestedElements.6 //@ownedMethodPlugin.0/@ownedProcessPackage.0/@processElements.0/@nestedElements.7">
+        <nestedElements xsi:type="processStructure:TaskUse"
+            name="Sprint_Planning"
+            linkTask="//@ownedMethodPlugin.0/@ownedMethodContentPackage.0/@methodContentElement.4"
+            next="//@ownedMethodPlugin.0/@ownedProcessPackage.0/@processElements.0/@nestedElements.1"/>
+        <nestedElements xsi:type="processStructure:TaskUse"
+            name="Daily_Development"
+            linkTask="//@ownedMethodPlugin.0/@ownedMethodContentPackage.0/@methodContentElement.5"
+            next="//@ownedMethodPlugin.0/@ownedProcessPackage.0/@processElements.0/@nestedElements.2"/>
+        <nestedElements xsi:type="processStructure:TaskUse"
+            name="Sprint_Review"
+            linkTask="//@ownedMethodPlugin.0/@ownedMethodContentPackage.0/@methodContentElement.6"
+            next="//@ownedMethodPlugin.0/@ownedProcessPackage.0/@processElements.0/@nestedElements.3"/>
+        <nestedElements xsi:type="processStructure:TaskUse"
+            name="Sprint_Retrospective"
+            linkTask="//@ownedMethodPlugin.0/@ownedMethodContentPackage.0/@methodContentElement.7"
+            next="//@ownedMethodPlugin.0/@ownedProcessPackage.0/@processElements.0/@nestedElements.0"/>
+        <nestedElements xsi:type="processStructure:RoleUse"
+            name="ScrumMaster_Use"
+            linkRole="//@ownedMethodPlugin.0/@ownedMethodContentPackage.0/@methodContentElement.0"/>
+        <nestedElements xsi:type="processStructure:RoleUse"
+            name="ScrumTeam_Use"
+            linkRole="//@ownedMethodPlugin.0/@ownedMethodContentPackage.0/@methodContentElement.1"/>
+        <nestedElements xsi:type="processStructure:WorkProductUse"
+            name="SprintBacklog_Use"
+            linkWorkProduct="//@ownedMethodPlugin.0/@ownedMethodContentPackage.0/@methodContentElement.2"
+            linkedProcessElement="//@ownedMethodPlugin.0/@ownedProcessPackage.0/@processElements.0/@nestedElements.1"/>
+        <nestedElements xsi:type="processStructure:WorkProductUse"
+            name="ProductIncrement_Use"
+            linkWorkProduct="//@ownedMethodPlugin.0/@ownedMethodContentPackage.0/@methodContentElement.3"
+            linkedProcessElement="//@ownedMethodPlugin.0/@ownedProcessPackage.0/@processElements.0/@nestedElements.2"/>
+      </processElements>
+    </ownedProcessPackage>
+    <ownedMethodContentPackage name="Scrum_MethodContent">
+      <methodContentElement xsi:type="methodContent:RoleDefinition" name="ScrumMaster"/>
+      <methodContentElement xsi:type="methodContent:RoleDefinition" name="ScrumTeam"/>
+      <methodContentElement xsi:type="methodContent:WorkProductDefinition" name="SprintBacklog"/>
+      <methodContentElement xsi:type="methodContent:WorkProductDefinition" name="ProductIncrement"/>
+      <methodContentElement xsi:type="methodContent:TaskDefinition"
+          name="Sprint_Planning"
+          performer="//@ownedMethodPlugin.0/@ownedMethodContentPackage.0/@methodContentElement.0"
+          participant="//@ownedMethodPlugin.0/@ownedMethodContentPackage.0/@methodContentElement.1"
+          outputs="//@ownedMethodPlugin.0/@ownedMethodContentPackage.0/@methodContentElement.2"/>
+      <methodContentElement xsi:type="methodContent:TaskDefinition"
+          name="Daily_Development"
+          performer="//@ownedMethodPlugin.0/@ownedMethodContentPackage.0/@methodContentElement.1"
+          inputs="//@ownedMethodPlugin.0/@ownedMethodContentPackage.0/@methodContentElement.2"
+          outputs="//@ownedMethodPlugin.0/@ownedMethodContentPackage.0/@methodContentElement.3"/>
+      <methodContentElement xsi:type="methodContent:TaskDefinition"
+          name="Sprint_Review"
+          performer="//@ownedMethodPlugin.0/@ownedMethodContentPackage.0/@methodContentElement.1"
+          participant="//@ownedMethodPlugin.0/@ownedMethodContentPackage.0/@methodContentElement.0"
+          inputs="//@ownedMethodPlugin.0/@ownedMethodContentPackage.0/@methodContentElement.3"/>
+      <methodContentElement xsi:type="methodContent:TaskDefinition"
+          name="Sprint_Retrospective"
+          performer="//@ownedMethodPlugin.0/@ownedMethodContentPackage.0/@methodContentElement.0"
+          participant="//@ownedMethodPlugin.0/@ownedMethodContentPackage.0/@methodContentElement.1"/>
+    </ownedMethodContentPackage>
+  </ownedMethodPlugin>
+</methodPlugin:MethodLibrary>

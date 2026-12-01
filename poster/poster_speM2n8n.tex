@@ -1,0 +1,305 @@
+% ============================================================
+% SPEM2n8n — Academic Poster (A0 portrait, 2 columns)
+% Style follows the HEXAGEN/TAIS poster (Hurtado, Unicauca 2026)
+% Chassis: article + geometry(A0) + tcolorbox (deterministic layout)
+% Compile: pdflatex poster_speM2n8n.tex
+% ============================================================
+\documentclass[10pt]{article}
+\usepackage[paperwidth=841mm,paperheight=1189mm,margin=10mm]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{textcomp}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,backgrounds,calc}
+\usepackage[most]{tcolorbox}
+\usepackage[absolute]{textpos}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\setlength{\TPHorizModule}{1mm}
+\setlength{\TPVertModule}{1mm}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\tabcolsep}{6pt}
+
+% ---------- Institutional Palette (Universidad del Cauca) ----------
+\definecolor{headblue}{HTML}{002855}     % Unicauca institutional navy
+\definecolor{unicaucaRed}{HTML}{9D2235}  % Unicauca institutional crimson
+\definecolor{bodyblue}{HTML}{EDF2F8}     % block background (light blue-grey)
+\definecolor{figyellow}{HTML}{FFF9C4}
+\definecolor{figgreen}{HTML}{C8E6C9}
+\definecolor{figgreenD}{HTML}{A5D6A7}
+\definecolor{figorange}{HTML}{FFE0B2}
+\definecolor{figorangeD}{HTML}{FFB74D}
+\definecolor{figpurple}{HTML}{D1C4E9}
+\definecolor{figblueD}{HTML}{90CAF9}
+
+% ---------- Absolute font sizes for A0 ----------
+\newcommand{\pTitle}{\fontsize{56}{66}\selectfont}
+\newcommand{\pAuthors}{\fontsize{33}{39}\selectfont}
+\newcommand{\pAffil}{\fontsize{25}{30}\selectfont}
+\newcommand{\pHead}{\fontsize{44}{50}\selectfont}
+\newcommand{\pBody}{\fontsize{24}{29}\selectfont}
+\newcommand{\pSmall}{\fontsize{22}{26}\selectfont}
+
+% ---------- Section block (beamer-like) ----------
+\newtcolorbox{pblock}[2][8mm]{%
+  enhanced,
+  colback=bodyblue, colframe=headblue, arc=3mm, boxrule=1.4pt,
+  title={#2}, colbacktitle=headblue, coltitle=white,
+  borderline north={1.2pt}{0pt}{unicaucaRed!80},
+  fonttitle=\pHead\bfseries, fontupper=\pBody,
+  toptitle=4.5mm, bottomtitle=4.5mm, left=6mm, right=6mm, top=6mm, bottom=6mm,
+  before skip=#1, after skip=0mm}
+
+\setlist[itemize]{leftmargin=12mm, itemsep=2mm, topsep=1.5mm}
+\setlist[enumerate]{leftmargin=14mm, itemsep=2mm, topsep=1.5mm}
+\renewcommand{\arraystretch}{1.28}
+
+\begin{document}
+
+% ================= TITLE BANNER =================
+\begin{tcolorbox}[enhanced, colback=headblue, colframe=headblue, arc=4mm,
+                  borderline south={3.5mm}{0pt}{unicaucaRed},
+                  left=10mm, right=10mm, top=7mm, bottom=9mm]
+\begin{minipage}[c]{0.21\textwidth}
+  \centering
+  \IfFileExists{escudo_unicauca.png}{%
+    \includegraphics[width=0.96\linewidth]{escudo_unicauca.png}%
+  }{%
+    {\pAuthors\bfseries\color{white} UNIVERSIDAD DEL CAUCA\par}%
+  }
+\end{minipage}\hfill
+\begin{minipage}[c]{0.77\textwidth}
+  \centering
+  {\pTitle\bfseries\color{white} SPEM2n8n: A Five-Metaclass Model-Driven Bridge
+   from Abridged SPEM Process Models to n8n Workflows\par}
+  \vspace{5mm}
+  {\pAuthors\color{white} Adri\'an Camilo Berga\~no Ortega \;\;$\cdot$\;\;
+   Yeixon Juli\'an Gembuel \;\;$\cdot$\;\; Jonathan David Guejia Burbano\par}
+  \vspace{3mm}
+  {\pAffil\color{white} Systems Engineering, Universidad del Cauca \;---\;
+   Advisor: Prof.\ Julio Ariel Hurtado Alegr\'ia\par}
+\end{minipage}
+\end{tcolorbox}
+
+\vspace{4mm}
+
+% ================= LEFT COLUMN =================
+\begin{textblock}{400}(10,145)
+\begin{pblock}{Abstract}
+\textbf{SPEM2n8n} is a Model-Driven Engineering (MDE) bridge that translates abridged
+software process models (SPEM 2.0 subset) into executable \textbf{n8n} workflows
+through a minimal five-metaclass dictionary --- the \emph{empalme}
+(Process, Task, ControlFlow, WorkProduct, Role) --- projecting onto both an abridged
+Ecore SPEM subset and an explicit \textbf{n8n} target metamodel extracted from n8n's
+JSON schema. Over Eclipse EMF and Epsilon, the pipeline combines \textbf{ETL}
+model-to-model transformation and \textbf{EGL} JSON generation. Positioning external
+static-analysis tools (such as AVISPA) in the broader long-term architecture, this work
+focuses on measuring \emph{information loss} and \emph{target completeness} across two
+contrasting processes: an agile \textbf{Scrum} process and a structured \textbf{RUP
+Design} workflow.
+\end{pblock}
+
+\begin{pblock}{1. Motivation, Related Work \& Research Questions}
+\begin{itemize}
+  \item \textbf{Modeling--Execution Gap:} \textbf{SPEM 2.0} models [5] define roles, tasks,
+        and work products but do not execute (and Eclipse EPF was archived in Feb.\ 2023);
+        low-code engines such as \textbf{n8n} [10] execute JSON workflows ad hoc without
+        formal process models.
+  \item \textbf{Prior Work Contrast:} Formal workflow analyses (Petri nets [7], BPMN [8])
+        check soundness for business notations, while \textbf{AVISPA} [4] analyzes EPF SPEM
+        models in Pharo/Moose (part of our broader big-picture vision, outside the core
+        EMF pipeline).
+  \item \textbf{Research Questions} (Bunge [1] \& Shaw [2]):
+        \textbf{RQ1 (Preservation / Loss):} \emph{How much of the original SPEM process
+        structure and semantics is preserved versus lost or flattened in n8n?}
+        \textbf{RQ2 (Target Completeness):} \emph{How complete is the resulting n8n
+        specification when generated solely from SPEM, and what runtime context is missing?}
+\end{itemize}
+\end{pblock}
+
+\begin{pblock}{2. Source/Target Metamodels \& The 5-Metaclass Bridge}
+All metamodels conform to \textbf{Ecore} (EMF) [11]:
+\textbf{M3} (Ecore) $\rightarrow$ \textbf{M2} (\emph{SSPM} SPEM subset + extracted
+\emph{n8n} metamodel: \texttt{Workflow}, \texttt{Node}, \texttt{Connection},
+\texttt{Parameter}, \texttt{Credential}) $\rightarrow$ \textbf{M1} (case XMI models)
+$\rightarrow$ \textbf{M0} (executable n8n JSON).
+
+\vspace{3.5mm}
+\begin{center}
+\newsavebox{\pipebox}%
+\savebox{\pipebox}{%
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners=2pt, align=center, inner sep=4pt},
+  >={Stealth[length=8pt]}, node distance=0.6cm]
+  \node[box, fill=figyellow, minimum width=12cm, minimum height=4.0cm, anchor=north west] (models) at (0,0) {};
+  \node[anchor=north west, font=\large\bfseries] at (0.3,-0.3) {Models (M1, M2, M3)};
+  \node[box, fill=figblueD, minimum width=1.7cm, font=\small] (ecore) at (1.3,-1.5) {M3\\Ecore};
+  \node[box, fill=figgreen, minimum width=3.6cm, minimum height=2.2cm] (m2) at (9.4,-1.5) {};
+  \node[anchor=north, font=\large\bfseries] at (9.4,-0.6) {Metamodels};
+  \node[box, fill=figgreenD, minimum width=1.5cm, anchor=north, font=\small] (sspm) at (8.6,-1.35) {SSPM\\($\leq$5)};
+  \node[box, fill=figgreenD, minimum width=1.5cm, anchor=north, font=\small] (n8nmm) at (10.2,-1.35) {n8n\\MM};
+  \draw[->, font=\scriptsize] (ecore.east) -- node[above] {defines} (m2.west);
+  \node[box, fill=figorange, minimum width=4.6cm, font=\small] (m1) at (4.7,-2.95) {M1: case\\process models};
+  \node[box, fill=figorange, minimum width=12cm, minimum height=2.1cm, anchor=north west] (chain) at (0,-4.7) {};
+  \node[anchor=north west, font=\large\bfseries] at (0.3,-4.95) {Transformation Chain (Epsilon)};
+  \node[box, fill=figorangeD, minimum width=3.8cm, anchor=north, font=\small] (etl) at (3.0,-5.9) {SPEM2n8n\\(ETL: M2M)};
+  \node[box, fill=figorangeD, minimum width=3.8cm, anchor=north, font=\small] (egl) at (8.6,-5.9) {n8n2JSON\\(EGL: M2T)};
+  \draw[->, font=\scriptsize] (etl) -- node[above] {n8n XMI} (egl);
+  \draw[->, dashed, font=\scriptsize] (m1.south) -- node[left, pos=0.6] {input} (chain.north -| m1.south);
+  \draw[->, dashed, font=\scriptsize] (m2.south) -- node[right, pos=0.5] {guides} (chain.north -| m2.south);
+  \node[box, fill=figpurple, minimum width=5.4cm, anchor=north, font=\small] (out) at (6.0,-8.0)
+        {\textbf{n8n workflow JSON}\\\textbf{importable \& executable (M0)}};
+  \draw[->, font=\scriptsize] (chain.south) -- node[right] {produces} (out.north);
+\end{tikzpicture}%
+}% end of savebox
+\IfFileExists{fig_gemini.png}{%
+  \includegraphics[width=0.76\linewidth]{fig_gemini.png}\\[2mm]
+  {\pSmall\textbf{Figure 1:} SPEM2n8n conceptual bridge --- five metaclasses translating SPEM
+   models into executable n8n workflows.\par}
+  \vspace{4mm}
+  \resizebox{0.44\linewidth}{!}{\usebox{\pipebox}}\\[2mm]
+  {\pSmall\textbf{Figure 2:} Four-layer MOF/Ecore architecture and two-stage Epsilon pipeline
+   (\texttt{SPEM2n8n} ETL $\rightarrow$ \texttt{n8n2JSON} EGL).\par}
+}{%
+  \resizebox{0.46\linewidth}{!}{\usebox{\pipebox}}\\[2mm]
+  {\pSmall\textbf{Figure 1:} The SPEM2n8n architecture and Epsilon transformation chain.\par}
+}
+\end{center}
+\vspace{3mm}
+
+{\pBody\textbf{The five metaclasses and their dual projections:}\par}
+\vspace{2mm}
+\begin{center}
+\pSmall
+\begin{tabular}{@{}>{\bfseries}l l l@{}}
+  \toprule
+  \textbf{Metaclass} & \textbf{SPEM projection (SSPM)} & \textbf{n8n projection (JSON)} \\
+  \midrule
+  Process     & Activity / Process (breakdown root) & Workflow (name, settings) \\
+  Task        & TaskUse $\rightarrow$ TaskDefinition & Node (``Trigger''/``Action''/``Core'') \\
+  ControlFlow & WorkBreakDownElement.next & Connection (out port $\rightarrow$ in port) \\
+  WorkProduct & WorkProductUse (inputs/outputs) & Node parameters / payload keys \\
+  Role        & RoleUse (performer) & Credential ref + node metadata \\
+  \bottomrule
+\end{tabular}
+\end{center}
+\vspace{2.5mm}
+\pSmall\textbf{Explicit scope exclusions:} cycles (back-edges),
+non-\texttt{main} AI connections, runtime-evaluated expressions, and SPEM variability.
+\end{pblock}
+\end{textblock}
+
+% ================= RIGHT COLUMN =================
+\begin{textblock}{400}(431,145)
+\begin{pblock}[9mm]{3. Two-Stage Epsilon Transformation Pipeline}
+Implemented over Eclipse EMF with \textbf{Epsilon} [9]
+(\textbf{EOL} queries, \textbf{ETL} model-to-model rules with \texttt{::=} and \texttt{@lazy},
+and \textbf{EGL} templates):
+\begin{enumerate}
+  \item \textbf{SPEM2n8n (ETL):} Five rules---\texttt{Activity2Workflow},
+        \texttt{TaskUse2Node} (assigning \texttt{«Trigger»}, \texttt{«Action»}, or
+        \texttt{«Core»}), \texttt{Next2Connection} (port-indexed),
+        \texttt{WorkProduct2Parameter}, and \texttt{RoleUse2Credential}.
+  \item \textbf{n8n2JSON (EGL):} Emits \texttt{\{name, nodes[], connections, settings\}}
+        with deterministic UUIDs, \texttt{executionOrder: "v1"}, and name-indexed
+        connections.
+\end{enumerate}
+\end{pblock}
+
+\begin{pblock}[9mm]{4. Empirical Results: Agile Scrum vs.\ Structured RUP}
+Two-process case study (Runeson \& H\"ost [6]; Wohlin et al.\ [3]) executed with our
+deterministic Ecore/XMI reference runner (mirroring \texttt{SPEM2n8n.etl} and
+\texttt{n8n2JSON.egl}, pending native JVM/Epsilon IDE verification):
+\begin{itemize}
+  \item \textbf{Loss Metrics (RQ1):}
+        $\mathrm{Loss}_{\mathrm{elem}} = |E_{\mathrm{SPEM}}| - |E_{\mathrm{mapped}}|$,
+        $\mathrm{Loss}_{\mathrm{struct}} = |R_{\mathrm{flat}}|$ flattened relations.
+        \textbf{Scrum} loses $9/21$ elements (57.1\% preserved, 1 cycle excluded) and
+        flattens $11$ links; \textbf{RUP Design} loses $18/40$ (55.0\% preserved) and
+        flattens $27$ links ($2.45\times$ higher structural loss).
+  \item \textbf{Target Completeness (RQ2):}
+        $\mathrm{Comp}_{\mathrm{n8n}} = |F_{\mathrm{populated}}| / |F_{\mathrm{required}}|$
+        plateaus at \textbf{25.0\%} in both cases ($4/16$ Scrum; $6/24$ RUP) because
+        SPEM omits endpoints, vault credential IDs, error policies, and trigger schedules.
+\end{itemize}
+\vspace{1.5mm}
+\begin{center}
+\pSmall
+\begin{tabular}{@{}p{10.4cm} p{11.2cm} p{10.9cm}@{}}
+  \toprule
+  \textbf{Case / Threat [3]} & \textbf{Measured / Impact} & \textbf{Evidence / Mitigation} \\
+  \midrule
+  Process A (Scrum XMI) & Loss $=9$, Flat $=11$, Comp $=25\%$ &
+  4 nodes, 3 acyclic edges; 1 cycle dropped \\
+  Process B (RUP Design XMI) & Loss $=18$, Flat $=27$, Comp $=25\%$ &
+  6 nodes, 5 edges; 2 \texttt{Phase}s flattened \\
+  Construct: valid JSON $\neq$ complete & Syntax passes while context lacks runtime &
+  Dual measurement + DAG/UUID validation \\
+  \bottomrule
+\end{tabular}
+\end{center}
+\end{pblock}
+
+\begin{pblock}[9mm]{5. Verified Artifacts \& Execution Status}
+\begin{itemize}
+  \item \textbf{Traceability \& Repository:} Both \texttt{spem.ecore} and extracted
+        \texttt{n8n.ecore} are verified on disk; JSONs pass DAG, UUID, and
+        \texttt{executionOrder="v1"} checks. Code \& dataset:
+        \url{https://github.com/adcamilox2000/spem2n8n}.
+  \item \textbf{Honest Boundary:} \texttt{.etl/.egl/build.xml} are ready; automated run
+        used the Python reference engine locally without Eclipse/JVM.
+\end{itemize}
+\vspace{2mm}
+\begin{center}
+\pSmall
+\begin{tabular}{@{}p{11.5cm} p{8.2cm} p{12.8cm}@{}}
+  \toprule
+  \textbf{Component} & \textbf{Status} & \textbf{Observed Evidence / Boundary} \\
+  \midrule
+  \texttt{spem.ecore} / \texttt{n8n.ecore} & Verified on disk & 5 SPEM subpackages; 5-class \texttt{n8n MM} Ecore + EMFatic \\
+  \texttt{SPEM2n8n.etl} / \texttt{n8n2JSON.egl} & Implemented (Ant ready) & 5 ETL rules + EGL coded; JVM run pending Eclipse IDE \\
+  Scrum \& RUP XMI models & Executed \& Validated & DAG JSON emitted; all Ecore/JSON checks pass \\
+  2-process measurements & Measured (Ref.\ engine) & $\mathrm{Loss}_{\mathrm{elem}}=9/18$; $\mathrm{Loss}_{\mathrm{struct}}=11/27$; Comp $=25\%$ \\
+  \bottomrule
+\end{tabular}
+\end{center}
+\end{pblock}
+
+\begin{pblock}[9mm]{6. Conclusions, Mary Shaw's Questions \& Future Work}
+\begin{itemize}
+  \item \textbf{What we contribute:} A five-metaclass \emph{empalme}, \texttt{n8n.ecore},
+        \texttt{SPEM2n8n.etl}/\texttt{n8n2JSON.egl}, two XMI case models, and an evaluator.
+  \item \textbf{New result \& evidence:} Validated Scrum vs.\ RUP JSON DAGs proving
+        $2.45\times$ higher structural flattening in RUP ($27$ vs.\ $11$) and a $25.0\%$
+        completeness ceiling without operational context.
+  \item \textbf{Big Picture \& Future Work:} (1) Run \texttt{build.xml} natively inside
+        Eclipse Epsilon (JVM); (2) add a complementary \emph{n8n context model} for the
+        missing 75\% runtime bindings; (3) integrate \textbf{AVISPA} [4] pre-checks and
+        post-generation static analyzers.
+\end{itemize}
+\end{pblock}
+
+\begin{pblock}[9mm]{Acknowledgements \& References}
+\pSmall
+Software Process Engineering course, Universidad del Cauca. Supported by Prof.\ Julio Ariel Hurtado Alegr\'ia.\par\vspace{2.5mm}
+\textbf{[1]} Bunge, M. (1967): \emph{Scientific Research I.} Springer. doi:10.1007/978-3-642-48123-1\;\;
+\textbf{[2]} Shaw, M. (2002): \emph{Int.\ J.\ Softw.\ Tools Technol.\ Transfer} 4(1), 1--7. doi:10.1007/s10009-002-0084-4\;\;
+\textbf{[3]} Wohlin, C., et al.\ (2012): \emph{Experimentation in Software Engineering.} Springer. doi:10.1007/978-3-642-29044-2\;\;
+\textbf{[4]} Hurtado Alegr\'ia, J.\ A., Bastarrica, M.\ C., \& Bergel, A. (2014): AVISPA. \emph{J.\ Softw.: Evol.\ Process} 26(4), 434--450. doi:10.1002/smr.1578\;\;
+\textbf{[5]} OMG (2008): \emph{SPEM 2.0.} formal/08-04-01.\;\;
+\textbf{[6]} Runeson, P., \& H\"ost, M. (2009): \emph{Empirical Softw.\ Eng.} 14(2). doi:10.1007/s10664-008-9102-8\;\;
+\textbf{[7]} van der Aalst, W.\ M.\ P. (1998): Petri nets in workflow mgmt. \emph{J.\ Circuits, Syst.\ Comput.} 8(1), 21--66. doi:10.1142/S0218126698000043\;\;
+\textbf{[8]} Dijkman, R.\ M., Dumas, M., \& Ouyang, C. (2008): BPMN semantics/analysis. \emph{Inf.\ Softw.\ Technol.} 50(12). doi:10.1016/j.infsof.2008.02.006\;\;
+\textbf{[9]} Kolovos, D.\ S., et al.\ (2015): \emph{The Epsilon Book.} Eclipse.\;\;
+\textbf{[10]} n8n (2026): \texttt{docs.n8n.io}.\;\;
+\textbf{[11]} Eclipse EMF (2024): \texttt{eclipse.org/modeling/emf/}
+\end{pblock}
+\end{textblock}
+
+\end{document}

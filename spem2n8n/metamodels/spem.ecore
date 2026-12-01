@@ -1,0 +1,219 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ecore:EPackage xmi:version="2.0"
+    xmlns:xmi="http://www.omg.org/XMI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xmlns:ecore="http://www.eclipse.org/emf/2002/Ecore" name="spem"
+    nsURI="http://spem/1.0" nsPrefix="spem">
+  <eSubpackages name="ManagedContent" nsURI="http://spem/1.0/ManagedContent" nsPrefix="managedContent">
+    <eClassifiers xsi:type="ecore:EClass" name="Category" eSuperTypes="#//ManagedContent/DescribableElement">
+      <eAnnotations source="exeed">
+        <details key="classIcon" value="category"/>
+      </eAnnotations>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="subCategory" upperBound="-1"
+          eType="#//ManagedContent/Category"/>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="subCategories" upperBound="-1"
+          eType="#//ManagedContent/Category"/>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="categorizedElement" upperBound="-1"
+          eType="#//ManagedContent/DescribableElement"/>
+    </eClassifiers>
+    <eClassifiers xsi:type="ecore:EClass" name="DescribableElement" abstract="true"
+        eSuperTypes="#//Core/ExtensibleElement">
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="description" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+    </eClassifiers>
+  </eSubpackages>
+  <eSubpackages name="MethodPlugin" nsURI="http://spem/1.0/MethodPlugin" nsPrefix="methodPlugin">
+    <eClassifiers xsi:type="ecore:EClass" name="MethodLibrary" eSuperTypes="#//Core/spemElement #//ManagedContent/DescribableElement">
+      <eAnnotations source="exeed">
+        <details key="classIcon" value="methodlibrary"/>
+      </eAnnotations>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="predefinedConfiguration"
+          upperBound="-1" eType="#//MethodPlugin/MethodConfiguration" containment="true"/>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="ownedMethodPlugin" upperBound="-1"
+          eType="#//MethodPlugin/MethodPlugin" containment="true"/>
+    </eClassifiers>
+    <eClassifiers xsi:type="ecore:EClass" name="MethodConfiguration" eSuperTypes="#//Core/spemElement #//ManagedContent/DescribableElement">
+      <eAnnotations source="exeed">
+        <details key="classIcon" value="methodconfiguration"/>
+      </eAnnotations>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="baseConfiguration" upperBound="-1"
+          eType="#//MethodPlugin/MethodConfiguration"/>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="methodPluginSelection"
+          lowerBound="1" upperBound="-1" eType="#//MethodPlugin/MethodPlugin"/>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="defaultView" eType="#//ManagedContent/Category"/>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="processView" upperBound="-1"
+          eType="#//ManagedContent/Category"/>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="processPackageSelection"
+          upperBound="-1" eType="#//ProcessStructure/ProcessPackage"/>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="myProcessPackage" upperBound="-1"
+          eType="#//ProcessStructure/ProcessPackage"/>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="contentSelection" upperBound="-1"
+          eType="#//MethodContent/MethodContentPackage"/>
+    </eClassifiers>
+    <eClassifiers xsi:type="ecore:EClass" name="MethodPlugin" eSuperTypes="#//Core/spemElement #//ManagedContent/DescribableElement">
+      <eAnnotations source="exeed">
+        <details key="classIcon" value="methodplugin"/>
+      </eAnnotations>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="ownedProcessPackage"
+          upperBound="-1" eType="#//ProcessStructure/ProcessPackage" containment="true"/>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="ownedMethodContentPackage"
+          upperBound="-1" eType="#//MethodContent/MethodContentPackage" containment="true"/>
+    </eClassifiers>
+    <eClassifiers xsi:type="ecore:EClass" name="VariabilityElement">
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="variabilityType" eType="#//MethodPlugin/VariabilityType"/>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="variabilityBasedOnElement"
+          eType="#//MethodPlugin/VariabilityElement"/>
+    </eClassifiers>
+    <eClassifiers xsi:type="ecore:EEnum" name="VariabilityType">
+      <eLiterals name="na" literal="na"/>
+      <eLiterals name="contributes" value="1"/>
+      <eLiterals name="extends" value="2"/>
+      <eLiterals name="replaces" value="3"/>
+      <eLiterals name="extendsreplaces" value="4"/>
+    </eClassifiers>
+    <eClassifiers xsi:type="ecore:EClass" name="ProcessComponent" eSuperTypes="#//ProcessStructure/ProcessPackage">
+      <eAnnotations source="exeed">
+        <details key="classIcon" value="processcomponent"/>
+      </eAnnotations>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="process" eType="#//ProcessStructure/Activity"/>
+    </eClassifiers>
+  </eSubpackages>
+  <eSubpackages name="Core" nsURI="http://spem/1.0/Core" nsPrefix="core">
+    <eClassifiers xsi:type="ecore:EClass" name="ExtensibleElement" abstract="true"
+        eSuperTypes="#//Core/spemElement"/>
+    <eClassifiers xsi:type="ecore:EClass" name="WorkDefinition" eSuperTypes="#//Core/spemElement">
+      <eStructuralFeatures xsi:type="ecore:EReference" name="ownedParemeter" upperBound="-1"
+          eType="#//Core/WorkDefinitionParameter" containment="true"/>
+    </eClassifiers>
+    <eClassifiers xsi:type="ecore:EClass" name="WorkDefinitionParameter" abstract="true">
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="direction" eType="#//Core/ParameterDirectionKind"/>
+    </eClassifiers>
+    <eClassifiers xsi:type="ecore:EEnum" name="ParameterDirectionKind">
+      <eLiterals name="in"/>
+      <eLiterals name="out" value="1"/>
+      <eLiterals name="inout" value="2"/>
+    </eClassifiers>
+    <eClassifiers xsi:type="ecore:EClass" name="WorkDefinitionPerformer" eSuperTypes="#//Core/spemElement">
+      <eStructuralFeatures xsi:type="ecore:EReference" name="myPerformer" eType="#//Core/WorkDefinition"/>
+    </eClassifiers>
+    <eClassifiers xsi:type="ecore:EClass" name="spemElement">
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="name" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+    </eClassifiers>
+  </eSubpackages>
+  <eSubpackages name="ProcessStructure" nsURI="http://spem/1.0/ProcessStructure" nsPrefix="processStructure">
+    <eClassifiers xsi:type="ecore:EClass" name="Activity" eSuperTypes="#//ProcessStructure/WorkBreakDownElement #//Core/WorkDefinition #//MethodPlugin/VariabilityElement">
+      <eAnnotations source="exeed">
+        <details key="classIcon" value="activity"/>
+      </eAnnotations>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="nestedElements" upperBound="-1"
+          eType="#//ProcessStructure/WorkBreakDownElement" containment="true"/>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="processPerformer" upperBound="-1"
+          eType="#//ProcessStructure/RoleUse"/>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="processParameter" upperBound="-1"
+          eType="#//ProcessStructure/WorkProductUse"/>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="usedActivity" eType="#//ProcessStructure/Activity"/>
+      <eStructuralFeatures xsi:type="ecore:EAttribute" name="useKind" eType="#//ProcessStructure/ActivityUseKind"/>
+    </eClassifiers>
+    <eClassifiers xsi:type="ecore:EClass" name="WorkBreakDownElement" eSuperTypes="#//Core/WorkDefinition #//ProcessStructure/ProcessElement">
+      <eStructuralFeatures xsi:type="ecore:EReference" name="next" eType="#//ProcessStructure/WorkBreakDownElement"/>
+    </eClassifiers>
+    <eClassifiers xsi:type="ecore:EClass" name="TaskUse" eSuperTypes="#//ProcessStructure/WorkBreakDownElement">
+      <eAnnotations source="exeed">
+        <details key="classIcon" value="taskuse"/>
+      </eAnnotations>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="linkTask" eType="#//MethodContent/TaskDefinition"/>
+    </eClassifiers>
+    <eClassifiers xsi:type="ecore:EClass" name="RoleUse" eSuperTypes="#//Core/WorkDefinitionPerformer #//ProcessStructure/WorkBreakDownElement">
+      <eAnnotations source="exeed">
+        <details key="classIcon" value="roleuse"/>
+      </eAnnotations>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="linkRole" eType="#//MethodContent/RoleDefinition"/>
+    </eClassifiers>
+    <eClassifiers xsi:type="ecore:EClass" name="ProcessElement" abstract="true" eSuperTypes="#//Core/spemElement #//ManagedContent/DescribableElement"/>
+    <eClassifiers xsi:type="ecore:EClass" name="WorkProductUse" eSuperTypes="#//ProcessStructure/WorkBreakDownElement">
+      <eAnnotations source="exeed">
+        <details key="classIcon" value="workproductuse"/>
+      </eAnnotations>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="linkWorkProduct" eType="#//MethodContent/WorkProductDefinition"/>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="linkedProcessElement"
+          eType="#//ProcessStructure/ProcessElement"/>
+    </eClassifiers>
+    <eClassifiers xsi:type="ecore:EClass" name="ProcessPackage" eSuperTypes="#//ManagedContent/DescribableElement">
+      <eAnnotations source="exeed">
+        <details key="classIcon" value="processpackage"/>
+      </eAnnotations>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="processElements" upperBound="-1"
+          eType="#//ProcessStructure/ProcessElement" containment="true"/>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="processPackages" upperBound="-1"
+          eType="#//ProcessStructure/ProcessPackage" containment="true"/>
+    </eClassifiers>
+    <eClassifiers xsi:type="ecore:EClass" name="Phase" eSuperTypes="#//ProcessStructure/Activity">
+      <eAnnotations source="exeed">
+        <details key="classIcon" value="phase"/>
+      </eAnnotations>
+    </eClassifiers>
+    <eClassifiers xsi:type="ecore:EClass" name="Iteration" eSuperTypes="#//ProcessStructure/Activity">
+      <eAnnotations source="exeed">
+        <details key="classIcon" value="iteration"/>
+      </eAnnotations>
+    </eClassifiers>
+    <eClassifiers xsi:type="ecore:EClass" name="Process" eSuperTypes="#//ProcessStructure/Activity">
+      <eAnnotations source="exeed">
+        <details key="classIcon" value="process"/>
+      </eAnnotations>
+    </eClassifiers>
+    <eClassifiers xsi:type="ecore:EClass" name="DeliveryProcess" eSuperTypes="#//ProcessStructure/Process">
+      <eAnnotations source="exeed">
+        <details key="classIcon" value="deliveryprocess"/>
+      </eAnnotations>
+    </eClassifiers>
+    <eClassifiers xsi:type="ecore:EClass" name="ProcessPattern" eSuperTypes="#//ProcessStructure/Process">
+      <eAnnotations source="exeed">
+        <details key="classIcon" value="processpattern"/>
+      </eAnnotations>
+    </eClassifiers>
+    <eClassifiers xsi:type="ecore:EEnum" name="ActivityUseKind">
+      <eLiterals name="na"/>
+      <eLiterals name="extension" value="1"/>
+      <eLiterals name="localContribution" value="2"/>
+      <eLiterals name="localReplacement" value="3"/>
+    </eClassifiers>
+  </eSubpackages>
+  <eSubpackages name="MethodContent" nsURI="http://spem/1.0/MethodContent" nsPrefix="methodContent">
+    <eClassifiers xsi:type="ecore:EClass" name="TaskDefinition" eSuperTypes="#//MethodContent/MethodContentElement">
+      <eAnnotations source="exeed">
+        <details key="classIcon" value="taskdefinition"/>
+      </eAnnotations>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="performer" lowerBound="1"
+          eType="#//MethodContent/RoleDefinition"/>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="participant" upperBound="-1"
+          eType="#//MethodContent/RoleDefinition"/>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="inputs" upperBound="-1"
+          eType="#//MethodContent/WorkProductDefinition"/>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="outputs" upperBound="-1"
+          eType="#//MethodContent/WorkProductDefinition"/>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="optionalInputs" eType="#//Core/WorkDefinition"/>
+    </eClassifiers>
+    <eClassifiers xsi:type="ecore:EClass" name="WorkProductDefinition" eSuperTypes="#//MethodContent/MethodContentElement">
+      <eAnnotations source="exeed">
+        <details key="classIcon" value="workproductdefinition"/>
+      </eAnnotations>
+    </eClassifiers>
+    <eClassifiers xsi:type="ecore:EClass" name="RoleDefinition" eSuperTypes="#//MethodContent/MethodContentElement">
+      <eAnnotations source="exeed">
+        <details key="classIcon" value="roledefinition"/>
+      </eAnnotations>
+    </eClassifiers>
+    <eClassifiers xsi:type="ecore:EClass" name="MethodContentElement" abstract="true"
+        eSuperTypes="#//ManagedContent/DescribableElement #//MethodPlugin/VariabilityElement"/>
+    <eClassifiers xsi:type="ecore:EClass" name="MethodContentPackage" eSuperTypes="#//ManagedContent/DescribableElement">
+      <eAnnotations source="exeed">
+        <details key="classIcon" value="methodcontentpackage"/>
+      </eAnnotations>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="methodContentElement"
+          upperBound="-1" eType="#//MethodContent/MethodContentElement" containment="true"/>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="methodPackages" upperBound="-1"
+          eType="#//MethodContent/MethodContentPackage" containment="true"/>
+      <eStructuralFeatures xsi:type="ecore:EReference" name="categories" upperBound="-1"
+          eType="#//ManagedContent/Category" containment="true"/>
+    </eClassifiers>
+  </eSubpackages>
+</ecore:EPackage>
